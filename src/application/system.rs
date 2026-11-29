@@ -67,6 +67,7 @@ impl SystemService {
             "info" => info(),
             "processes" | "ps" => processes(&args[1..]),
             "top" => self.top(&args[1..]),
+            "perf" => crate::application::performance::query(&args[1..]),
             "disks" | "df" => disks(),
             "memory" | "free" => memory(),
             "sensors" | "temperature" | "temperatures" | "thermal" => Ok(crate::application::thermal::report()),
@@ -372,6 +373,7 @@ fn system_help() -> CommandOutput {
            sys info                     equipo, sesión, CPU, RAM, discos y cuentas locales\n\
            sys processes [PID|NOMBRE]   buscar o listar procesos por CPU/RAM\n\
            sys top [NOMBRE]             monitor TUI filtrable por CPU/RAM; Enter: detalle\n\
+           sys perf                    objetos y contadores PDH, muestras y CSV\n\
            sys disks                    discos y uso\n\
            sys memory                   memoria y swap\n\
            sys sensors                  temperaturas de hardware disponibles\n\

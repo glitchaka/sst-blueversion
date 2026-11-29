@@ -1,8 +1,8 @@
 //! Shared, local completion grammar for SST functional commands.
 //! No network requests, privileged queries, or secret completion on Tab.
 const ROUTES: &[(&str, &str)] = &[
-    ("sys", "info processes top disks memory sensors hostname whoami uname uptime services startup inspect why diff suspicious safe persistence suspend resume kill users groups prefetch printers printer drivers events registry tasks domain autologon fetch keygen help"),
-    ("sys domain", "status join leave help"), ("sys autologon", "enable disable --help"),
+    ("sys", "info processes top perf disks memory sensors hostname whoami uname uptime services startup inspect why diff suspicious safe persistence suspend resume kill users groups prefetch printers printer drivers events registry tasks domain autologon fetch keygen help"),
+    ("sys perf", "objects counters sample help"), ("sys domain", "status join leave help"), ("sys autologon", "enable disable --help"),
     ("sys safe", "list remove"), ("sys registry", "query"),
     ("notsh", "interfaces lan wlan interface show ipv4 ipv6 winhttp winsock advfirewall http routes connections established neighbors dns ping trace ports test conflicts scan monitor presence identify traffic usage provider help"),
     ("notsh lan", "show help"), ("notsh lan show", "interfaces profiles"),
@@ -36,7 +36,7 @@ const ROUTES: &[(&str, &str)] = &[
     ("guide", "search"), ("unban", "--help"), ("triage", "help --find --history --deep --memory --ram --scan --refresh --status --thermal --csv --json --help"),
 ];
 const OPTIONS: &[(&str, &str)] = &[
-    ("sys uname", "-a"), ("sys services", "--running --stopped --impact"), ("sys users", "--domain --profiles --csv --json"),
+    ("sys perf sample", "--english --count --interval --csv --json"), ("sys uname", "-a"), ("sys services", "--running --stopped --impact"), ("sys users", "--domain --profiles --csv --json"),
     ("sys printers", "--default"), ("sys printer", "--ip"), ("sys drivers", "--verbose --signed --pnp --devices --csv"),
     ("sys inspect", "--deep --broker --start-time"), ("sys kill", "--tree -t --broker --start-time"),
     ("sys suspend", "--start-time"), ("sys resume", "--start-time"),
