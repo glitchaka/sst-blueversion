@@ -1,11 +1,11 @@
 SST Windows release CI report
-Source commit: 5112199ebbd50afe2ea8dbe0f5d27aef52d74a1b
-Run: https://github.com/glitchaka/sst-blueversion/actions/runs/46307666434
-Recorded UTC: 2026-11-29 21:00:01Z
+Source commit: a845018e1777c84e448418d3ed4ac8af58871cba
+Run: https://github.com/glitchaka/sst-blueversion/actions/runs/46309779442
+Recorded UTC: 2026-11-29 21:25:22Z
 Compile: success
 Rust tests: success
 Software GUI startup: success
-Packaging: failure
+Packaging: success
 Compiler log tail:
    Compiling ttf-parser v0.25.1
    Compiling num v0.4.3
@@ -22,15 +22,15 @@ Compiler log tail:
    Compiling filedescriptor v0.8.3
    Compiling shared_library v0.1.9
    Compiling crossterm_winapi v0.9.1
-   Compiling chacha20 v0.9.1
    Compiling aes v0.8.4
+   Compiling chacha20 v0.9.1
    Compiling cfb-mode v0.8.2
    Compiling cbc v0.1.2
    Compiling des v0.8.1
-   Compiling sha1 v0.10.7
-   Compiling sha2 v0.10.9
    Compiling blake2 v0.10.6
    Compiling md-5 v0.10.6
+   Compiling sha2 v0.10.9
+   Compiling sha1 v0.10.7
    Compiling hmac v0.12.1
    Compiling serial2 v0.2.39
    Compiling home v0.5.12
@@ -38,20 +38,20 @@ Compiler log tail:
    Compiling num-derive v0.4.2
    Compiling aead v0.5.2
    Compiling vte v0.15.0
-   Compiling rand_core v0.10.1
    Compiling fastrand v2.5.0
+   Compiling fallible-iterator v0.3.0
+   Compiling rand_core v0.10.1
+   Compiling widestring v1.2.1
+   Compiling typed-path v0.13.0
+   Compiling shell-words v1.1.1
    Compiling fallible-streaming-iterator v0.1.9
    Compiling downcast-rs v1.2.1
-   Compiling widestring v1.2.1
-   Compiling shell-words v1.1.1
-   Compiling fallible-iterator v0.3.0
-   Compiling typed-path v0.13.0
-   Compiling rusqlite v0.41.1
+   Compiling portable-pty v0.9.0
    Compiling zip v9.8.2
    Compiling ferrisetw v1.2.0
-   Compiling portable-pty v0.9.0
-   Compiling tempfile v3.27.0
+   Compiling rusqlite v0.41.1
    Compiling x25519-dalek v3.0.0
+   Compiling tempfile v3.27.0
    Compiling vt100 v0.16.2
    Compiling chacha20poly1305 v0.10.1
    Compiling rustyline v17.0.2
@@ -66,9 +66,9 @@ Compiler log tail:
    Compiling dns-lookup v2.1.1
    Compiling libcaca-rs v0.1.0
    Compiling spellbook v0.4.2
-   Compiling base64 v0.22.1
+   Compiling ipnet v2.12.2
    Compiling similar v2.7.0
    Compiling glob v0.3.4
-   Compiling ipnet v2.12.2
+   Compiling base64 v0.22.1
    Compiling sysinfo v0.37.2
-    Finished `release` profile [optimized] target(s) in 10m 11s
+    Finished `release` profile [optimized] target(s) in 10m 43s
