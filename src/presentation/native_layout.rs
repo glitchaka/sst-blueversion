@@ -11,26 +11,6 @@ fn screen_row_text(screen:&vt100::Screen,row:u16,cols:u16)->String {
     }).collect()
 }
 
-fn feature_dividers(screen:&vt100::Screen)->Vec<ReportGraphic>{
-    use crate::presentation::formatter::{FEATURE_RGB,FEATURE_ALT_RGB};
-    let (rows,cols)=screen.size();
-    let surface=|r,c|screen.cell(r,c).and_then(|cell|match cell.bgcolor(){vt100::Color::Rgb(a,b,d)=>Some((a,b,d)),_=>None});
-    let mut marks=Vec::new();
-    for row in 0..rows.saturating_sub(2){
-        let a=(0..cols).rev().find(|&c|surface(row,c)==Some(FEATURE_RGB));
-        let b=(0..cols).find(|&c|surface(row,c)==Some(FEATURE_ALT_RGB));
-        if let (Some(a),Some(b))=(a,b){
-            if b>a+1 && surface(row+1,a)==Some(FEATURE_RGB) && surface(row+2,a)==Some(FEATURE_RGB)
-                && surface(row+1,b)==Some(FEATURE_ALT_RGB) && surface(row+2,b)==Some(FEATURE_ALT_RGB)
-                && (0..cols).any(|c|screen.cell(row,c).is_some_and(|v|!v.contents().trim().is_empty()))
-                && (0..cols).all(|c|screen.cell(row+1,c).is_none_or(|v|v.contents().trim().is_empty())) {
-                marks.push(ReportGraphic{row,rows:3,start:a+1,end:b,kind:14,ratio:0.,tone:0});
-            }
-        }
-    }
-    marks
-}
-
 // Instrument the native process monitor, not the top island or other apps.
 // Decode formatter-owned component roles, independent of the originating
 // command, language, labels, and number of fields.
@@ -97,7 +77,7 @@ pub(in crate::presentation) fn semantic_components(screen:&vt100::Screen)->Vec<R
             let mut height=1;
             while row+height<rows&&(start..col).all(|c|surface(row+height,c)==Some(rgb)){height+=1;}
             if height<2||col-start<4{continue;}
-            let kind=match metric{super::Metric::Cpu=>15,super::Metric::Utilization=>16,super::Metric::Loss=>19};
+            let kind=19;
             let tone=match metric.role(value,None){super::Role::Failure=>2,super::Role::Warning=>1,_=>0};
             marks.push(ReportGraphic{row,rows:height,start,end:col,kind,ratio:value/100.,tone});
         }
@@ -193,14 +173,13 @@ pub(in crate::presentation) fn report_graphics(screen: &vt100::Screen) -> Vec<Re
                 col+=1;
             }
             if col-start>=3 {
-                let kind=match metric {Some(crate::presentation::formatter::Metric::Loss)=>7,Some(crate::presentation::formatter::Metric::Cpu)=>8,Some(crate::presentation::formatter::Metric::Utilization)=>9,None=>2};
+                let kind=if matches!(metric,Some(crate::presentation::formatter::Metric::Loss)){7}else{2};
                 let ratio=exact_metric.map_or(filled as f32/f32::from(col-start),|(_,v)|v/100.0);
                 if let Some((metric,n))=exact_metric {tone=match metric.role(n,None){Role::Failure=>2,Role::Warning=>1,_=>0};}
-                result.push(ReportGraphic{row,rows:1,start,end:col,kind:if col-start<7 && matches!(kind,8|9){2}else{kind},ratio,tone});
+                result.push(ReportGraphic{row,rows:1,start,end:col,kind,ratio,tone});
             }
         }
     }
-    result.extend(feature_dividers(screen));
     result
 }
 
