@@ -257,30 +257,29 @@ pub(super) fn scalar_grid(items:&[(&str,&str,&str)],width:usize)->String{
 /// Display a bounded metric once, beside its exact value, with a real
 /// three-row region. Columns reflow from measured content, not command names.
 pub(super) fn metric_grid(items:&[(&str,&str,Metric,f32)],width:usize)->Option<Vec<String>>{
-    if items.is_empty()||width<28{return None;}
-    let gutter=7;
-    let gap=3;
-    let required=items.iter().map(|(label,value,_,_)|gutter+2+display_width(label).max(display_width(value))).max()?;
+    if items.is_empty()||width<24{return None;}
+    // CPU/RAM are measurements, not waiting operations. Use a straight
+    // proportional track and exact value in a single compact row.
+    let gap=4;
+    let required=items.iter().map(|(label,value,_,_)|display_width(label)+display_width(value)+15).max()?;
     if required>width{return None;}
-    let columns=((width+gap)/(required+gap)).clamp(1,3).min(items.len());
+    let columns=((width+gap)/(required+gap)).max(1).min(items.len()).min(3);
+    let cell=(width-gap*(columns-1))/columns;
+    let label_width=items.iter().map(|(label,_,_,_)|display_width(label)).max()?;
+    let value_width=items.iter().map(|(_,value,_,_)|display_width(value)).max()?;
+    let track=cell.saturating_sub(label_width+value_width+4).min(22);
+    if track<6{return None;}
     let mut out=Vec::new();
     for group in items.chunks(columns){
-        let cell=((width-gap*(group.len()-1))/group.len()).min(required.max(34));
-        if cell<required{return None;}
-        let mut labels=String::new();let mut reserve=String::new();let mut values=String::new();
+        let mut row=String::new();
         for (i,(label,value,metric,n)) in group.iter().enumerate(){
-            if i>0{for row in [&mut labels,&mut reserve,&mut values]{row.push_str("   ");}}
-            let token=background(metric_marker(*metric,*n));
-            let gauge=format!("{token}{}{RESET}"," ".repeat(gutter));
-            let surface=background(if i%2==0{FEATURE_RGB}else{FEATURE_ALT_RGB});
-            let body=cell-gutter;
+            if i>0{row.push_str("    ");}
             let role=metric.role(*n,None);
-            let tone=if role==Role::Value{Role::Detail}else{role};
-            labels.push_str(&format!("{gauge}{surface} {LABEL}{label}{RESET}{surface}{}{RESET}"," ".repeat(body-1-display_width(label))));
-            reserve.push_str(&format!("{gauge}{surface}{}{RESET}"," ".repeat(body)));
-            values.push_str(&format!("{gauge}{surface} {}{value}{RESET}{surface}{}{RESET}",tone.ansi()," ".repeat(body-1-display_width(value))));
+            row.push_str(&format!("{LABEL}{label}{RESET}{}  {}  {}{value}{RESET}{}",
+                " ".repeat(label_width-display_width(label)),meter(*metric,*n,track),role.ansi(),
+                " ".repeat(value_width-display_width(value))));
         }
-        out.extend([labels,reserve,values]);
+        out.push(row);
     }
     Some(out)
 }
