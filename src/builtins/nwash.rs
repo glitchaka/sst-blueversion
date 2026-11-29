@@ -409,8 +409,13 @@ uso:
 Las mutaciones pueden requerir sudo.
 ")); }
     match args[0].as_str() {
-        "list" => { let mut a=vec!["/Query".into()]; if args.iter().any(|x|x=="--verbose"){a.push("/V".into());} if args.iter().any(|x|x=="--csv"){a.extend(["/FO".into(),"CSV".into()]);} run("schtasks.exe",&a) }
-        "show" => { let Some(n)=args.get(1) else{return Ok(CommandOutput::error("task show: falta NOMBRE",2));}; let mut a=vec!["/Query".into(),"/TN".into(),n.clone()]; if args.iter().any(|x|x=="--xml"){a.push("/XML".into());}else{a.push("/V".into());} run("schtasks.exe",&a) }
+        "list" => crate::application::task_scheduler::query(&args[1..]),
+        "show" => {
+            if args.get(1).is_none_or(|n| n.starts_with('-')) {
+                return Ok(CommandOutput::error("task show: falta NOMBRE",2));
+            }
+            crate::application::task_scheduler::query(&args[1..])
+        }
         "run"|"end"|"delete" => { let Some(n)=args.get(1) else{return Ok(CommandOutput::error(format!("task {}: falta NOMBRE",args[0]),2));}; let op=match args[0].as_str(){"run"=>"/Run","end"=>"/End",_=>"/Delete"}; let mut a=vec![op.into(),"/TN".into(),n.clone()]; if args[0]=="delete"{a.push("/F".into());} run("schtasks.exe",&a) }
         "enable"|"disable" => { let Some(n)=args.get(1) else{return Ok(CommandOutput::error(format!("task {}: falta NOMBRE",args[0]),2));}; run("schtasks.exe",&["/Change".into(),"/TN".into(),n.clone(),if args[0]=="enable"{"/ENABLE".into()}else{"/DISABLE".into()}]) }
         x=>Ok(CommandOutput::error(format!("task: subcomando desconocido: {x}"),2)),

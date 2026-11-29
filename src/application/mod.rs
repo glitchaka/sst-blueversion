@@ -10,3 +10,5 @@ pub mod thermal;
 pub mod unix;
 pub mod update;
 pub mod wol;
+
+pub(crate) mod task_scheduler;

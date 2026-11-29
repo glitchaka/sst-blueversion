@@ -1464,50 +1464,7 @@ fn registry(args: &[String]) -> anyhow::Result<CommandOutput> {
 }
 
 fn scheduled_tasks(args: &[String]) -> anyhow::Result<CommandOutput> {
-    if args.iter().any(|arg| matches!(arg.as_str(), "-h" | "--help")) {
-        return Ok(CommandOutput::ok(
-            "sys tasks — consulta tareas programadas de Windows\n\
-             uso:\n\
-               sys tasks                  listado en tabla\n\
-               sys tasks --verbose        listado detallado\n\
-               sys tasks --csv            salida CSV\n\
-               sys tasks NOMBRE           detalle de una tarea\n\
-               sys tasks NOMBRE --xml     definición XML de una tarea\n",
-        ));
-    }
-
-    let name = args.first().filter(|arg| !arg.starts_with('-'));
-    let mut native = vec!["/Query".to_owned()];
-
-    if let Some(name) = name {
-        native.push("/TN".to_owned());
-        native.push(name.clone());
-
-        if options::has(args, "--xml") {
-            native.push("/XML".to_owned());
-            return run_windows_tool("schtasks.exe", &native);
-        }
-
-        native.push("/FO".to_owned());
-        native.push(if options::has(args, "--csv") {
-            "CSV".to_owned()
-        } else {
-            "LIST".to_owned()
-        });
-        native.push("/V".to_owned());
-    } else {
-        native.push("/FO".to_owned());
-        native.push(if options::has(args, "--csv") {
-            "CSV".to_owned()
-        } else {
-            "TABLE".to_owned()
-        });
-        if options::has(args, "--verbose") {
-            native.push("/V".to_owned());
-        }
-    }
-
-    run_windows_tool("schtasks.exe", &native)
+    crate::application::task_scheduler::query(args)
 }
 
 fn run_windows_tool(program: &str, args: &[String]) -> anyhow::Result<CommandOutput> {
