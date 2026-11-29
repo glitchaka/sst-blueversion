@@ -1,1 +1,1 @@
-Compile current native account, group, socket and Prefetch inventory sources, with formatter dead-code fixes. No tests, launch, release or update-channel activation.
+Compile current sources including shared graphical connection viewer, direct PID/program filters and removal of inferred decoration. No tests, launches or publication.
