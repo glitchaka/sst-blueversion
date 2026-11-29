@@ -44,7 +44,7 @@ const OPTIONS: &[(&str, &str)] = &[
     ("sys registry", "--value --default --recursive --find --keys --data"), ("sys tasks", "--verbose --csv --xml"),
     ("sys domain join", "-d --domain -u --user -ou --ou -p --password"), ("sys domain leave", "-u --user -p --password"),
     ("sys autologon", "-u --user -d --domain -p --password"), ("autologon", "-u --user -d --domain -p --password"),
-    ("sys fetch", "--small --full --plain --stdout --help"), ("notsh ping", "-c"), ("notsh conflicts", "--seconds -s --json"),
+    ("sys fetch", "--small --full --plain --stdout --help"), ("notsh dns", "--type --server --csv --json"), ("notsh ping", "-c"), ("notsh conflicts", "--seconds -s --json"),
     ("notsh test", "--port"), ("notsh test speed", "--passive --seconds --max-mib --download --upload"),
     ("notsh test loss", "--count --interval --timeout --seconds --tcp"), ("notsh test stability", "--count --interval --timeout --seconds --tcp"),
     ("notsh test capture", "--interface --seconds --limit --payload-bytes"),

@@ -6,7 +6,6 @@ use std::{
 };
 
 use anyhow::Result;
-use dns_lookup::lookup_addr;
 use ipnet::Ipv4Net;
 use serde::Serialize;
 
@@ -177,38 +176,7 @@ impl NetworkDiagnosticsService {
     }
 
     pub fn dns(&self, args: &[String]) -> Result<CommandOutput> {
-        let Some(target) = args.first() else {
-            return Ok(CommandOutput::error("net dns: uso: net dns HOST|IP", 2));
-        };
-
-        if let Ok(ip) = target.parse::<IpAddr>() {
-            let name = lookup_addr(&ip).unwrap_or_else(|_| "-".to_owned());
-            return Ok(CommandOutput::ok(format!(
-                "address: {ip}\nname: {name}\n"
-            )));
-        }
-
-        let mut addresses: Vec<IpAddr> = (target.as_str(), 0)
-            .to_socket_addrs()?
-            .map(|socket| socket.ip())
-            .collect();
-
-        addresses.sort();
-        addresses.dedup();
-
-        if addresses.is_empty() {
-            return Ok(CommandOutput::error(
-                format!("net dns: no se pudo resolver {target}"),
-                1,
-            ));
-        }
-
-        let mut out = format!("name: {target}\n");
-        for address in addresses {
-            out.push_str(&format!("address: {address}\n"));
-        }
-
-        Ok(CommandOutput::ok(out))
+        super::dns::query(args)
     }
 
     pub fn ping(&self, args: &[String]) -> Result<CommandOutput> {
