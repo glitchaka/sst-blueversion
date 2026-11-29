@@ -371,6 +371,7 @@ slint::slint! {
         in property <bool> config-open;
         in property <bool> config-saved;
         in property <[ConfigField]> config-fields;
+        in property <[color]> config-palette-preview;
         in property <string> config-message;
         callback config-edit(int, string);
         callback config-save();
@@ -686,7 +687,7 @@ slint::slint! {
 
         if root.config-open : ConfigForm {
             x: 0; y: 45px; width: parent.width; height: parent.height - 45px;
-            fields: root.config-fields; message: root.config-message;
+            fields: root.config-fields; message: root.config-message; palette-preview: root.config-palette-preview;
             surface: root.demo-graphite; ink: OutputTheme.text; accent: OutputTheme.accent;
             edit(index, value) => { root.config-edit(index, value); }
             cancel => { root.config-cancel(); }
@@ -2551,7 +2552,13 @@ pub(crate) fn open_config_menu(path: &std::path::Path) -> Result<bool> {
 fn install_config_form(ui: &SstBlueWindow, document: super::config_document::Document) {
     let draft = Rc::new(RefCell::new(document.fields.iter().map(|f| f.value.clone()).collect::<Vec<_>>()));
     let mut order: Vec<usize> = (0..document.fields.len()).collect();
-    order.sort_by_key(|&i| document.fields[i].section());
+    order.sort_by_key(|&i| {
+        let field=&document.fields[i];
+        match field.section() {"Texto y paleta"=>0,"Fondo"=>1,"Ventana"=>2,"Alias"=>3,_=>4}
+    });
+    let palette_index=document.fields.iter().position(|f|f.label=="Paleta");
+    if let Some(i)=palette_index {ui.set_config_palette_preview(palette_swatches(&document.fields[i].value));}
+    else{ui.set_config_palette_preview(ModelRc::default());}
     let fields = order.iter().enumerate().map(|(row, &i)| {
         let f = &document.fields[i];
         let starts_section = row == 0 || document.fields[order[row - 1]].section() != f.section();
@@ -2568,8 +2575,14 @@ fn install_config_form(ui: &SstBlueWindow, document: super::config_document::Doc
     ui.set_config_fields(ModelRc::new(VecModel::from(fields)));
     ui.set_config_message(SharedString::default());
     let edited = draft.clone();
+    let preview_ui=ui.as_weak();
     ui.on_config_edit(move |index, value| {
-        if let Some(&i) = order.get(index as usize) { edited.borrow_mut()[i] = value.to_string(); }
+        if let Some(&i) = order.get(index as usize) {
+            edited.borrow_mut()[i] = value.to_string();
+            if Some(i)==palette_index {
+                if let Some(ui)=preview_ui.upgrade(){ui.set_config_palette_preview(palette_swatches(value.as_str()));}
+            }
+        }
     });
     let weak = ui.as_weak();
     ui.on_config_save(move || {
