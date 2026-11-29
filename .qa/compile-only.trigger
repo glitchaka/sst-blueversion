@@ -1,1 +1,1 @@
-Compile the rejected blue.1 visual revision: linear CPU/RAM, waiting-only rings, removal of inferred divider, palette swatches, account table alignment and compact config. No tests, launches or publication.
+Compile current visual corrections and localized ipconfig OEM decoding. No tests, launches or publication.
