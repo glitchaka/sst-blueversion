@@ -51,7 +51,7 @@ const OPTIONS: &[(&str, &str)] = &[
     ("notsh test traffic", "--seconds --pid --top"), ("notsh test inspect", "--seconds --pid --top"), ("notsh test packets", "--seconds --pid --top"),
     ("notsh scan", "--unknown --authorized --known --names --json --csv"), ("notsh monitor", "--unknown -m --message --say"),
     ("notsh presence", "--json --csv"), ("notsh identify", "--json"),
-    ("notsh connections", "--established --state --tcp --udp --pid --process --csv --json"),
+    ("notsh connections", "--established --state --tcp --udp --pid --process --remote --csv --json"),
     ("sys groups", "--csv --json"),
     ("sys prefetch", "--csv --json"),
     ("notsh traffic", "--watch -w --top --pid --process --background --high-usage --unsigned --connections --json --csv"),
