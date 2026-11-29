@@ -93,6 +93,7 @@ impl SystemService {
             "suspend" => broker_process(crate::core::broker::Operation::Suspend, &args[1..]),
             "resume" => broker_process(crate::core::broker::Operation::Resume, &args[1..]),
             "users" => users(&args[1..]),
+            "groups" => groups(&args[1..]),
             "printers" => printers(&args[1..]),
             "printer" => printer(&args[1..]),
             "drivers" => drivers(&args[1..]),
@@ -386,6 +387,7 @@ fn system_help() -> CommandOutput {
          Administración / auditoría de solo lectura:\n\
            sys services [NOMBRE]        servicios de Windows\n\
            sys users [USUARIO]          cuentas locales (o --domain)\n\
+           sys groups [GRUPO]           grupos locales y sus miembros\n\
            sys printers                 impresoras, servidor, puerto e IP\n\
            sys printers --default       impresora predeterminada\n\
            sys printer [NOMBRE]         detalle de una impresora\n\
@@ -551,6 +553,101 @@ fn users(args: &[String]) -> anyhow::Result<CommandOutput> {
     // net user reports SAM/AD account objects. Do not equate its output with
     // on-disk C:\\Users profile folders, which may be orphaned or relocated.
     run_windows_tool("net.exe", &native)
+}
+
+fn groups(args:&[String])->anyhow::Result<CommandOutput>{
+    let usage="sys groups [GRUPO] [--csv|--json]";
+    let mut name=None;
+    let (mut csv,mut json)=(false,false);
+    for arg in args{
+        match arg.as_str(){
+            "-h"|"--help"=>return Ok(CommandOutput::ok(format!("{usage}\nSin grupo: enumera grupos locales. Con grupo: enumera miembros directos.\n"))),
+            "--csv" if !csv&&!json=>csv=true,
+            "--json" if !json&&!csv=>json=true,
+            value if name.is_none()&&!value.starts_with('-')&&!value.is_empty()&&!value.contains('\0')=>name=Some(value),
+            _=>return Ok(CommandOutput::error(usage,2)),
+        }
+    }
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::NetworkManagement::NetManagement::{
+            NetApiBufferFree,NetLocalGroupEnum,NetLocalGroupGetMembers,LOCALGROUP_INFO_1,LOCALGROUP_MEMBERS_INFO_3,
+        };
+        use std::ptr::{null,null_mut};
+        #[derive(serde::Serialize)]
+        struct GroupRow { group:String, description:String }
+        #[derive(serde::Serialize)]
+        struct MemberRow { group:String, member:String }
+        struct Buffer(*mut u8);
+        impl Drop for Buffer {
+            fn drop(&mut self){if !self.0.is_null(){unsafe{NetApiBufferFree(self.0.cast());}}}
+        }
+        fn wide(p:*const u16)->String{
+            if p.is_null(){return String::new();}
+            unsafe{let mut len=0;while *p.add(len)!=0{len+=1;}String::from_utf16_lossy(std::slice::from_raw_parts(p,len))}
+        }
+        const MORE_DATA:u32=234;
+        let mut resume=0usize;
+        let mut group_rows=Vec::new();
+        let mut member_rows=Vec::new();
+        let group_wide=name.map(|v|v.encode_utf16().chain(std::iter::once(0)).collect::<Vec<_>>());
+        loop{
+            let mut buffer=Buffer(null_mut());
+            let(mut read,mut total)=(0u32,0u32);
+            let status=unsafe{
+                if let Some(group)=group_wide.as_ref(){
+                    NetLocalGroupGetMembers(null(),group.as_ptr(),3,&mut buffer.0,u32::MAX,&mut read,&mut total,&mut resume)
+                }else{
+                    NetLocalGroupEnum(null(),1,&mut buffer.0,u32::MAX,&mut read,&mut total,&mut resume)
+                }
+            };
+            if status!=0&&status!=MORE_DATA{
+                return Ok(CommandOutput::error(format!("sys groups: Windows devolvió {status}: {}",std::io::Error::from_raw_os_error(status as i32)),1));
+            }
+            if read>0&&buffer.0.is_null(){return Ok(CommandOutput::error("sys groups: respuesta incompleta de Windows",1));}
+            for i in 0..read as usize{
+                unsafe{
+                    if let Some(group)=name{
+                        let row=&*buffer.0.cast::<LOCALGROUP_MEMBERS_INFO_3>().add(i);
+                        member_rows.push(MemberRow{group:group.to_owned(),member:wide(row.lgrmi3_domainandname)});
+                    }else{
+                        let row=&*buffer.0.cast::<LOCALGROUP_INFO_1>().add(i);
+                        group_rows.push(GroupRow{group:wide(row.lgrpi1_name),description:wide(row.lgrpi1_comment)});
+                    }
+                }
+            }
+            if status==0{break;}
+            if read==0{return Ok(CommandOutput::error("sys groups: enumeración incompleta de Windows",1));}
+        }
+        group_rows.sort_by_key(|r|r.group.to_lowercase());
+        member_rows.sort_by_key(|r|r.member.to_lowercase());
+        if json{
+            let value=if name.is_some(){serde_json::to_string_pretty(&member_rows)?}else{serde_json::to_string_pretty(&group_rows)?};
+            return Ok(CommandOutput::ok(format!("{value}\n")));
+        }
+        use crate::support::csv::escape;
+        let mut out=String::new();
+        if let Some(group)=name{
+            if csv{
+                out.push_str("group,member\n");
+                for r in member_rows{writeln!(out,"{},{}",escape(&r.group),escape(&r.member))?;}
+            }else{
+                writeln!(out,"MIEMBROS DEL GRUPO\nGrupo: {group}\nMiembros: {}\n",member_rows.len())?;
+                for r in member_rows{writeln!(out,"{}",r.member)?;}
+            }
+        }else if csv{
+            out.push_str("group,description\n");
+            for r in group_rows{writeln!(out,"{},{}",escape(&r.group),escape(&r.description))?;}
+        }else{
+            writeln!(out,"GRUPOS LOCALES\nGrupos: {}\n",group_rows.len())?;
+            let width=group_rows.iter().map(|r|r.group.chars().count()).max().unwrap_or(5).max(5);
+            writeln!(out,"{:<width$}  DESCRIPCIÓN","GRUPO")?;
+            for r in group_rows{writeln!(out,"{:<width$}  {}",r.group,r.description.replace(['\r','\n']," "))?;}
+        }
+        Ok(CommandOutput::ok(out))
+    }
+    #[cfg(not(windows))]
+    {let _=(name,csv,json);Ok(CommandOutput::error("sys groups requiere Windows",1))}
 }
 
 fn user_profile_directories() -> anyhow::Result<CommandOutput> {
