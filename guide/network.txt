@@ -51,7 +51,7 @@ Muestra protocolo, local, remoto, estado, PID propietario y nombre del proceso. 
 
 La opción --remote separa dirección IP remota y puerto, e incluye PID y programa propietario. No requiere PowerShell. Con --established solo muestra conexiones TCP establecidas.
 
-Las consultas net connections y net established muestran hasta 12 registros por página, con total y número de página cuando existen más resultados. --page N consulta otra página de una nueva instantánea; --all muestra el listado completo. CSV y JSON exportan todas las coincidencias.
+net connections y net established abren una tabla interactiva que se adapta al espacio visible. Flechas y PgUp/PgDn permiten recorrer todos los registros de una instantánea; Esc cierra la tabla. --all muestra texto completo; CSV y JSON exportan todas las coincidencias.
 
 4. Rutas
 
