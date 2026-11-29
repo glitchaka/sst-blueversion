@@ -1,27 +1,25 @@
 {
   "schema": 1,
-  "version": "0.1.14-blue.11",
+  "version": "0.1.15-blue.1",
   "channel": "blue",
-  "published_at": "2026-11-27T01:10:31.8542668+00:00",
-  "asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.14-blue.11/sst.exe",
-  "sha256": "8e8137bcebd51f5e1cbd9287b101ac0c6afd2319c7288458601ad4c4026b8821",
-  "size": 61690880,
-  "updater_asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.14-blue.11/sst-updater.exe",
-  "updater_sha256": "f65b2cb075abdfb3223c4cc2e74d135e379a839589f125470275161b17025f66",
+  "published_at": "2026-11-29T21:24:21.4713359+00:00",
+  "asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.1/sst.exe",
+  "sha256": "d10f6f6afe377229afd5a75bbf0e6cb24955a0ae3382738c8a1a432d35937c3c",
+  "size": 63960064,
+  "updater_asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.1/sst-updater.exe",
+  "updater_sha256": "46d813b5e6f2985d84a6407a555750577ae37e1f3ceccc33ed81ae2c09af261f",
   "updater_size": 433664,
   "changes": [
-    "Restaura la isla superior exactamente al diseño de la versión .7: privilegios, reloj, CPU/RAM en texto y controles originales.",
-    "Traslada los indicadores radiales, anillo y escalas al área de contenido de la terminal, vinculados a métricas de los comandos y al monitor de procesos.",
-    "Mantiene los datos existentes de sys info y agrega mediciones de CPU y RAM en porcentaje.",
-    "Conserva el fondo, logotipo, paletas y controles de ventana.",
-    "Evita regenerar todas las dependencias al sincronizar el número de versión."
+    "El comando config abre el editor gráfico de sstrc dentro de la consola para ajustar la paleta, el fondo, la opacidad y los alias.",
+    "El monitor de red adapta sus secciones al ancho de la ventana.",
+    "Los mensajes privados LAN usan la versión corregida de la biblioteca de intercambio de claves X25519."
   ],
   "setup": {
-    "name": "SST-Setup-0.1.14-blue.11.exe",
-    "url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.14-blue.11/SST-Setup-0.1.14-blue.11.exe",
-    "sha256": "d537955517a5479d72cfe1158dcc0d745754a8dead98492c825e979a037eedaa",
-    "size": 70879667,
+    "name": "SST-Setup-0.1.15-blue.1.exe",
+    "url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.1/SST-Setup-0.1.15-blue.1.exe",
+    "sha256": "26b797f978abc7638d046e18e770ad5c44abcb2d7d3a75e73814fbe34e4e2e2f",
+    "size": 73149583,
     "single_use": true,
-    "package_id": "9a5572028f79286ed7adb25ecc01ba52"
+    "package_id": "e48a1d35094690aad7763167b7ca50f4"
   }
 }
