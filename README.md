@@ -215,7 +215,7 @@ sys users --domain
 sys users USUARIO --domain
 ```
 
-Consulta cuentas locales o del dominio mediante las herramientas nativas de Windows.
+Consulta cuentas locales o del dominio con NetAPI, sin ejecutar net.exe. Admite `--csv` y `--json`. Los cambios de esta revisión aún no están publicados.
 
 ### Grupos locales
 
@@ -227,6 +227,10 @@ sys groups "Administradores" --json
 ```
 
 Consulta grupos y miembros directos mediante Win32 NetAPI, sin ejecutar `net.exe`. El nombre del grupo depende del idioma de Windows.
+
+### Prefetch
+
+`sys prefetch [NOMBRE] [--csv|--json]` inventaría los archivos .pf sin modificarlos. La fecha de modificación no equivale a la última ejecución; el análisis interno PF/MAM aún está pendiente.
 
 ### Drivers y dispositivos PnP
 
