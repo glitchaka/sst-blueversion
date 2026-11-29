@@ -725,6 +725,8 @@ Muestra las interfaces de red del equipo.
 ```bash
 net connections
 net established
+net established outlook
+net established 6214
 net established --csv
 net connections --established
 net connections --state LISTENING
