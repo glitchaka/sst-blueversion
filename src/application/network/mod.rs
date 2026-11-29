@@ -89,7 +89,7 @@ impl NetworkService {
             Some("dns") => "net dns — resolución DNS\nuso: net dns HOST|IP\n",
             Some("trace") | Some("traceroute") => "net trace — trazado ICMP\nuso: net trace HOST\nalias: net traceroute HOST\n",
             Some("interfaces") => "net interfaces — muestra interfaces de red locales\nuso: net interfaces\n",
-            Some("connections") => "net connections — muestra conexiones TCP/UDP y PID propietario\nuso: net connections [--established|--state ESTADO] [--tcp|--udp] [--pid PID] [--process NOMBRE] [--csv|--json]\n",
+            Some("connections") => "net connections — muestra conexiones TCP/UDP y PID propietario\nuso: net connections [--established|--state ESTADO] [--tcp|--udp] [--pid PID] [--process NOMBRE] [--remote] [--csv|--json]\n",
             Some("routes") => "net routes — muestra la tabla de rutas\nuso: net routes\n",
             Some("neighbors") | Some("arp") => "net neighbors — muestra vecinos IP/MAC\nuso: net neighbors\nalias: net arp\n",
             Some(other) => return Ok(CommandOutput::error(
