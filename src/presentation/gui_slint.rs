@@ -3218,7 +3218,7 @@ mod live_graphic_integration {
     use super::*;
     use crate::presentation::formatter::{Formatter, Role, LiveReport};
     #[test]
-    fn actual_live_ping_roles_create_native_headings_and_group() {
+    fn live_ping_keeps_text_headings_and_draws_observations() {
         let raw=["Haciendo ping a 8.8.8.8 con 32 bytes de datos:",
             "Respuesta desde 8.8.8.8: bytes=32 tiempo=2ms TTL=117",
             "Respuesta desde 8.8.8.8: bytes=32 tiempo=3ms TTL=117",
@@ -3233,7 +3233,8 @@ mod live_graphic_integration {
             parser.process(format!("{out}\\r\\n").replace("\\r\\n","\r\n").as_bytes());
         }
         let marks=report_graphics(parser.screen());
-        assert_eq!(marks.iter().filter(|g|g.kind==0).count(),3);
+        assert!(marks.iter().all(|g| g.kind != 0));
+        assert!(parser.screen().contents().contains("Estadísticas de ping"));
         assert!(semantic_components(parser.screen()).iter().any(|g|g.kind==10));
         assert!(parser.screen().contents().contains("tiempo=2ms"));
         assert!(parser.screen().contents().contains("perdidos = 0"));
@@ -3259,15 +3260,17 @@ mod live_graphic_integration {
         assert!(marks.iter().any(|g|g.kind==10 && g.tone==2));
     }
     #[test]
-    fn every_visible_heading_is_rendered_and_plain_lines_are_not_marked() {
+    fn only_reserved_headings_receive_native_geometry() {
         let mut parser=vt100::Parser::new(18,100,100);
         parser.process(b"plain terminal line\r\n");
+        parser.process(format!("{}\r\n", Role::Title.paint("Ordinary heading")).as_bytes());
+        let (r, g, b) = crate::presentation::formatter::REPORT_HEADER_RGB;
         for n in 0..12 {
-            parser.process(format!("{}\r\n",Role::Title.paint(&format!("Section {n}:"))).as_bytes());
+            parser.process(format!("\x1b[48;2;{r};{g};{b}m  {}\r\n",Role::Title.paint(&format!("Section {n}:"))).as_bytes());
         }
         let marks=report_graphics(parser.screen());
         assert_eq!(marks.iter().filter(|g|g.kind==0).count(),12);
-        assert!(marks.iter().all(|g|g.row!=0));
+        assert!(marks.iter().all(|g|g.row >= 2));
         let source=include_str!("gui_slint.rs");
         assert!(source.contains("set_report_graphics(ModelRc::new"));
         assert!(source.contains("model.render(&marks)"));

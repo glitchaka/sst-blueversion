@@ -1243,7 +1243,7 @@ fn render_monitor_screen(
     let room_label = active_room
         .map(ChatRoom::label)
         .unwrap_or_else(|| "general".to_owned());
-    let mut screen = LiveScreen::new();
+    let mut screen = LiveScreen::new().width(width);
 
     let status_tone = if scan_status == "error" {
         tui_style::BAD
