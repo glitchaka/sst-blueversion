@@ -80,8 +80,8 @@ Los usos son criterios de aceptación, no afirmaciones de que todos estén imple
 | 10 Selector angular | Opciones reales de navegación o autocompletado. |
 | 11 Acciones | Acciones realmente disponibles en el contexto. |
 | 12 Expansión | Abrir/cerrar datos adicionales de un registro seleccionado. |
-| 13 Radial /20 | Utilización porcentual acotada, con etiqueta y dato exacto. |
-| 14 Anillo /8 | Proporción de capacidad con denominador conocido. |
+| 13 Radial /20 | Espera real de carga de un módulo o componente; nunca utilización de CPU/RAM. |
+| 14 Anillo /8 | Procesamiento prolongado sin avance cuantificable; animación de espera, sin porcentaje ficticio. |
 | 15 Escala lineal | Medición acotada, unidad y escala explícitas. |
 | 16 Umbral y desviación | Medición con umbral real; no inventar límite para temperaturas. |
 | 17 Lectura proporcional | Magnitud normalizada con valor y referencia visibles. |
@@ -129,3 +129,7 @@ Estado actual: cambios de fuente en revisión; no verificados en el ejecutable. 
 - Integración adicional de navegación Guide con el formatter común: filas activas, folio real de selección y reflujo de manuales sin truncar tokens. Registro de inspección únicamente con detalle abierto, conservación de propiedades largas y marcas de estado explícitas en tablas y monitores. Barras de actividad ETW basadas en intervalos observados. Transferencia dentro de dos filas reales; visibilidad de las formas nativas sobre fondo opaco y mapeo de superficies alternas a la paleta. Commits principales: 21ca424, 7c0c4a1, 0278d88, fcf021a, 783a3ff, 21756c1, ef4fbb4, 64bf888, 8b5a942. Compilación exclusiva separada de las pruebas y publicación: workflow compile-only.yml; no constituye aceptación visual ni liberación de la revisión.
 
 Pendiente de aceptación: ejecutar el binario Windows bajo autorización y revisar todas las familias de salidas, todas las ayudas y las 18 paletas. La revisión de fuente no sustituye esa aceptación ni autoriza una publicación.
+
+## Rechazo visual de blue.1 — capturas del usuario
+
+No se acepta la composición mostrada. Eliminar la división inferida que atraviesa la segunda métrica; CPU y RAM en lectura proporcional lineal compacta con valor exacto. El anillo se activa únicamente ante una espera de comando real superior a 800 ms sin salida, en una fila libre, sin superponerse a transferencias ni a TUI. Las muestras del selector y del formulario config corresponden a los colores originales de la paleta seleccionada; no cambian el tema hasta la confirmación. Tabla de cuentas con columnas estables, comentario ausente explícito y sin doble encabezado. No utilizar divisores, agrupadores ni estados para cubrir una cuota de componentes. La corrección de fuente requiere compilación y posterior aceptación visual autorizada; quedan por revisar la codificación de ipconfig, la coherencia completa de config y las demás familias de salida.
