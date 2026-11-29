@@ -1507,6 +1507,68 @@ pub fn monitor_table(buffer:&mut String,headers:&[&str],records:&[MonitorRecord]
     }
 }
 
+/// Browse a stable snapshot in the existing semantic table. Only actual
+/// selection and record position produce graphical navigation marks.
+pub fn browse_records(
+    terminal:&mut dyn crate::core::ports::TerminalSession,
+    title:&str,headers:&[&str],values:&[Vec<String>],cancelled:&dyn Fn()->bool,
+)->anyhow::Result<()>{
+    use crate::core::ports::TerminalKey;
+    use std::time::Duration;
+    let mut selected=0usize;
+    let mut offset=0usize;
+    let mut previous_size=None;
+    let mut dirty=true;
+    loop{
+        if cancelled(){break;}
+        let size=terminal.size()?;
+        if previous_size!=Some(size){dirty=true;previous_size=Some(size);}
+        let width=usize::from(size.0).saturating_sub(1).max(1);
+        let height=usize::from(size.1).max(1);
+        let capacity=height.saturating_sub(4);
+        if capacity>0 {
+            if selected<offset{offset=selected;}
+            if selected>=offset.saturating_add(capacity){offset=selected+1-capacity;}
+            offset=offset.min(values.len().saturating_sub(capacity));
+        }
+        if dirty{
+            let mut out=String::new();
+            if height<5 {
+                out.push_str(&Role::Label.paint(&shorten("Amplía la consola · Esc salir",width)));
+            }else{
+                monitor_row(&mut out,&format!("  {title}"),width,HEADING,SURFACE_HEAD);
+                let folio=if values.is_empty(){"0 / 0".to_owned()}else{format!("{} / {}",selected+1,values.len())};
+                if width>=display_width(&folio)+5{
+                    out.push_str("  ");out.push_str(&background(NAV_FOLIO_RGB));out.push_str("  ");out.push_str(RESET);
+                    out.push(' ');out.push_str(&Role::Label.paint(&folio));out.push_str("\r\n");
+                }else{monitor_row(&mut out,&folio,width,LABEL,SURFACE);}
+                let end=offset.saturating_add(capacity).min(values.len());
+                let records=values[offset..end].iter().enumerate().map(|(i,row)|MonitorRecord{
+                    values:row.clone(),selected:offset+i==selected,previous:None,
+                }).collect::<Vec<_>>();
+                monitor_table(&mut out,headers,&records,width,records.len());
+                monitor_row(&mut out,"↑↓ Mover · PgUp/PgDn · Esc Salir",width,LABEL,SURFACE);
+                if out.ends_with("\r\n"){out.truncate(out.len()-2);}
+            }
+            terminal.clear()?;terminal.write(&out)?;terminal.flush()?;dirty=false;
+        }
+        let Some(key)=terminal.poll_key(Duration::from_millis(100))? else{continue;};
+        let last=values.len().saturating_sub(1);
+        match key{
+            TerminalKey::Escape|TerminalKey::Char('q'|'Q')=>break,
+            TerminalKey::Up=>selected=selected.saturating_sub(1),
+            TerminalKey::Down=>selected=selected.saturating_add(1).min(last),
+            TerminalKey::PageUp=>selected=selected.saturating_sub(capacity.max(1)),
+            TerminalKey::PageDown=>selected=selected.saturating_add(capacity.max(1)).min(last),
+            TerminalKey::Home=>selected=0,
+            TerminalKey::End=>selected=last,
+            _=>continue,
+        }
+        dirty=true;
+    }
+    Ok(())
+}
+
 /// Semantic component transport. These reserved surfaces encode layout roles,
 /// not a palette; native renderers resolve them independently of command names.
 pub const EXPANSION_RGB: (u8,u8,u8) = (61,56,54);
