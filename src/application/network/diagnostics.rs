@@ -53,12 +53,15 @@ impl NetworkDiagnosticsService {
     }
 
     pub fn connections(&self, args: &[String]) -> Result<CommandOutput> {
-        let usage="net connections [--established|--state ESTADO] [--tcp|--udp] [--pid PID] [--process NOMBRE] [--remote] [--csv|--json]";
+        let usage="net connections [--established|--state ESTADO] [--tcp|--udp] [--pid PID] [--process NOMBRE] [--remote] [--page N|--all] [--csv|--json]";
         let mut state:Option<String>=None;
         let mut protocol:Option<&str>=None;
         let mut pid:Option<u32>=None;
         let mut process:Option<String>=None;
         let (mut csv,mut json,mut remote_only)=(false,false,false);
+        const PAGE_SIZE:usize=12;
+        let mut page:Option<usize>=None;
+        let mut all=false;
         let mut iter=args.iter();
         while let Some(arg)=iter.next(){
             match arg.as_str(){
@@ -77,6 +80,10 @@ impl NetworkDiagnosticsService {
                     _=>return Ok(CommandOutput::error(usage,2)),
                 },
                 "--remote" if !remote_only=>remote_only=true,
+                "--all" if !all&&page.is_none()=>all=true,
+                "--page" if page.is_none()&&!all=>match iter.next().and_then(|v|v.parse::<usize>().ok()).filter(|&n|n>0){
+                    Some(n)=>page=Some(n),None=>return Ok(CommandOutput::error(usage,2)),
+                },
                 "--csv" if !csv&&!json=>csv=true,
                 "--json" if !json&&!csv=>json=true,
                 _=>return Ok(CommandOutput::error(usage,2)),
@@ -85,6 +92,7 @@ impl NetworkDiagnosticsService {
         if state.as_ref().is_some_and(|v|!matches!(v.as_str(),"CLOSED"|"LISTENING"|"SYN_SENT"|"SYN_RECEIVED"|"ESTABLISHED"|"FIN_WAIT_1"|"FIN_WAIT_2"|"CLOSE_WAIT"|"CLOSING"|"LAST_ACK"|"TIME_WAIT"|"DELETE_TCB"|"UNKNOWN"|"FIN_WAIT1"|"FIN_WAIT2")){
             return Ok(CommandOutput::error("net connections: estado TCP desconocido; consulta --help",2));
         }
+        if page.is_some()&&(csv||json){return Ok(CommandOutput::error("--page es para la vista de consola; CSV/JSON exportan todos los resultados",2));}
         let mut rows=self.probe.connections()?;
         rows.retain(|r|state.as_ref().is_none_or(|s|r.state.eq_ignore_ascii_case(s))
             && protocol.is_none_or(|p|r.protocol.eq_ignore_ascii_case(p))
@@ -96,6 +104,17 @@ impl NetworkDiagnosticsService {
         }
         rows.retain(|r|process.as_ref().is_none_or(|p|r.process.to_lowercase().contains(p)));
         rows.sort_by(|a,b|a.pid.cmp(&b.pid).then(a.local.cmp(&b.local)).then(a.remote.cmp(&b.remote)));
+        // Limit human-facing output, never silently discard data from export.
+        // Pagination is over a fresh snapshot on each invocation.
+        let total=rows.len();
+        let pages=total.div_ceil(PAGE_SIZE).max(1);
+        let page=page.unwrap_or(1);
+        let paged=!all&&!csv&&!json;
+        if paged&&page>pages{return Ok(CommandOutput::error(format!("Página {page} inexistente; hay {pages} páginas ({total} conexiones)."),2));}
+        let start=if paged{(page-1)*PAGE_SIZE}else{0};
+        let end=if paged{start.saturating_add(PAGE_SIZE).min(total)}else{total};
+        let footer=if paged&&total>PAGE_SIZE{format!("\n{}–{} de {total} conexiones · página {page}/{pages} · --page N / --all\n",start+1,end)}else{String::new()};
+        let rows=rows.into_iter().skip(start).take(end-start).collect::<Vec<_>>();
         if remote_only {
             #[derive(Serialize)]
             struct RemoteConnection { remote_address:String, remote_port:Option<u16>, pid:u32, process:String }
@@ -124,6 +143,7 @@ impl NetworkDiagnosticsService {
                     out.push_str(&format!("{:<width$}  {:>6}  {:>8}  {}\n",r.remote_address,port,r.pid,r.process));
                 }
             }
+            out.push_str(&footer);
             return Ok(CommandOutput::ok(out));
         }
         if json{return Ok(CommandOutput::ok(format!("{}\n",serde_json::to_string_pretty(&rows)?)));}
@@ -138,6 +158,7 @@ impl NetworkDiagnosticsService {
         for r in rows{
             out.push_str(&format!("{:<5}  {:<29}  {:<29}  {:<14}  {:<8}  {}\n",r.protocol,r.local,r.remote,r.state,r.pid,r.process));
         }
+        out.push_str(&footer);
         Ok(CommandOutput::ok(out))
     }
 
