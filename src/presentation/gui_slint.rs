@@ -171,7 +171,7 @@ slint::slint! {
     import { ConfigForm, ConfigField } from "config_form.slint";
     import { EditorialDemo } from "editorial_demo.slint";
     import { AngularMark, CutFrame, Registration, FieldBracket, SteppedDivider, AsymmetricHeader } from "graphic_kit.slint";
-    import { SegmentedProgress, IndeterminateWait, HatchedTransfer, ActivityScale } from "graphic_kit.slint";
+    import { RingEight, SegmentedProgress, IndeterminateWait, HatchedTransfer, ActivityScale } from "graphic_kit.slint";
     import { WarningTriangle, StateBadge } from "graphic_kit.slint";
     import { LinearScale, ContinuityCell, RouteBranch, RailFolio, CompactRule, MetadataTab } from "graphic_kit.slint";
     export struct CompletionItem { label: string, swatches: [color] }
@@ -351,6 +351,11 @@ slint::slint! {
         in property <float> transfer-y: 65.0;
         in property <float> transfer-height: 32.0;
         in property <bool> transfer-visible: false;
+        in property <bool> wait-visible;
+        in property <float> wait-x;
+        in property <float> wait-y;
+        in property <float> wait-size;
+        in property <int> wait-phase;
         in property <bool> transfer-stalled: false;
         in property <bool> transfer-known-total: false;
         in property <float> transfer-ratio: 0.0;
@@ -660,6 +665,17 @@ slint::slint! {
             transfer-stalled: root.transfer-stalled;
             transfer-known-total: root.transfer-known-total;
             transfer-phase: root.transfer-phase;
+        }
+
+        if root.wait-visible && !root.transfer-visible && !root.keygen-visible && root.demo-page == 0 && !root.config-open : Rectangle {
+            x: root.wait-x * 1px; y: root.wait-y * 1px;
+            height: root.wait-size * 1px; width: min(parent.width - self.x, 160px);
+            background: transparent; clip: true;
+            RingEight { width: parent.height; height: parent.height; value: 0; phase: root.wait-phase;
+                ink: OutputTheme.accent; track: OutputTheme.track; line: OutputTheme.rule; }
+            Text { x: parent.height + 5px; width: max(0px,parent.width - self.x); height: parent.height;
+                text: "Procesando…"; font-family: "Cascadia Mono"; font-size: min(12px,parent.height * 0.75);
+                color: OutputTheme.muted; vertical-alignment: center; overflow: elide; }
         }
 
         if root.demo-page > 0 : EditorialDemo {
@@ -1111,6 +1127,7 @@ struct TerminalModel {
     session: EmbeddedSession,
     parser: vt100::Parser,
     reading_anchor:Option<ReadingAnchor>,
+    wait_since:Option<Instant>,
     font: Font,
     glyphs: HashMap<(char, u16), Glyph>,
     selection: Option<(usize, usize)>,
@@ -1136,6 +1153,7 @@ impl TerminalModel {
             session: EmbeddedSession::start(INITIAL_COLS, INITIAL_ROWS)?,
             parser: vt100::Parser::new(INITIAL_ROWS, INITIAL_COLS, HISTORY_ROWS),
             reading_anchor:None,
+            wait_since:None,
             font,
             glyphs: HashMap::new(),
             selection: None,
@@ -1306,6 +1324,7 @@ impl TerminalModel {
         // startup or overwriting an in-progress command line.
         self.session.poll_update_notification();
         while let Ok(packet) = self.session.output.try_recv() {
+            self.wait_since=None;
             match packet {
                 DisplayPacket::Report(bytes)=>{
                     // Do not steal a view the user is already inspecting.
@@ -1329,6 +1348,9 @@ impl TerminalModel {
         }
 
         self.session.check_timeout();
+        if self.session.command_busy() && !self.session.raw_mode() {
+            self.wait_since.get_or_insert_with(Instant::now);
+        }else{self.wait_since=None;}
     }
 
     fn cell_at_logical(&self, x: f32, y: f32) -> usize {
@@ -2922,7 +2944,18 @@ pub fn run() -> Result<()> {
                 model.tick();
 
                 let screen = model.parser.screen();
-                let show_caret = drawable && screen.scrollback() == 0 && !screen.hide_cursor();
+                let (wait_row,wait_col)=screen.cursor_position();
+                let blank_row=wait_col==0 && (0..screen.size().1).all(|col|screen.cell(wait_row,col).is_none_or(|cell|cell.contents().trim().is_empty()));
+                let waiting=drawable && screen.scrollback()==0 && blank_row
+                    && model.wait_since.is_some_and(|time|time.elapsed()>=Duration::from_millis(800));
+                ui.set_wait_visible(waiting);
+                if waiting {
+                    let (left,top,_,h)=model.geometry();
+                    let factor=model.scale.max(0.5);
+                    ui.set_wait_x(left/factor);ui.set_wait_y((top+f32::from(wait_row)*h)/factor);
+                    ui.set_wait_size(h/factor);ui.set_wait_phase(((model.blink.elapsed().as_millis()/100)%8) as i32);
+                }
+                let show_caret = drawable && !waiting && screen.scrollback() == 0 && !screen.hide_cursor();
                 ui.set_caret_visible(show_caret && model.session.completion_view().is_none());
                 if show_caret {
                     let (row,col) = screen.cursor_position();
