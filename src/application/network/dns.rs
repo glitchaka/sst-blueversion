@@ -1,5 +1,5 @@
 //! Direct DNS queries over UDP/TCP. No resolver wrappers or external programs.
-use anyhow::{Context, Result, ensure, bail};
+use anyhow::{Context, Result, ensure};
 use crate::core::CommandOutput;
 use std::{fmt::Write as _, io::{Read,Write}, net::{IpAddr,Ipv4Addr,Ipv6Addr,SocketAddr,SocketAddrV6,TcpStream,UdpSocket},time::Duration};
 use rand_core::{OsRng,RngCore};
@@ -160,7 +160,7 @@ fn system_servers()->Result<Vec<SocketAddr>>{
     Ok(servers)
 }
 #[cfg(not(windows))]
-fn system_servers()->Result<Vec<SocketAddr>>{bail!("Indique --server IP; la configuración automática requiere Windows")}
+fn system_servers()->Result<Vec<SocketAddr>>{anyhow::bail!("Indique --server IP; la configuración automática requiere Windows")}
 
 pub fn query(args:&[String])->Result<CommandOutput>{
     let(mut name,mut ty,mut server,mut csv,mut json)=(None,None,None,false,false);
