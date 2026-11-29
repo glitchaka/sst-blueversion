@@ -131,6 +131,8 @@ Entre las capacidades de SST se encuentran:
 | `sys info` | Inventario del equipo, sistema operativo, usuario de sesión, CPU, memoria, volúmenes y cuentas locales. | `sys info` |
 | `sys processes` / `sys ps` | Procesos y consumo. | `sys processes` |
 | `sys top` | TUI de procesos; `c` ordena por CPU, `m` por memoria, `q` sale. | `sys top` |
+| `sys resources` | CPU, RAM, E/S de disco, red ETW y puertos por PID. Vista interactiva opcional. | `sys resources --watch` |
+| `sys perf` | Objetos, instancias y muestras de contadores PDH nativos. | `sys perf objects` |
 | `sys disks` / `sys df` | Discos, capacidad y uso. | `sys disks` |
 | `sys memory` / `sys free` | Memoria física y swap. | `sys memory` |
 | `sys uptime` | Tiempo desde el último arranque. | `sys uptime` |
@@ -234,7 +236,7 @@ Consulta grupos y miembros directos mediante Win32 NetAPI, sin ejecutar `net.exe
 
 ### Prefetch
 
-`sys prefetch [NOMBRE] [--csv|--json]` inventaría los archivos .pf sin modificarlos. La fecha de modificación no equivale a la última ejecución; el análisis interno PF/MAM aún está pendiente.
+`sys prefetch [NOMBRE] [--detail] [--csv|--json]` consulta archivos .pf sin modificarlos. Interpreta formatos SCCA 17/23/26/30/31 y MAM; distingue contador de ejecuciones, tiempos internos, referencias y fecha de modificación. Un formato no compatible o un error de lectura se informa como tal.
 
 ### Drivers y dispositivos PnP
 
@@ -308,7 +310,30 @@ sys tasks NOMBRE
 sys tasks NOMBRE --xml
 ```
 
-Consulta tareas programadas, detalles o su definición XML mediante `schtasks.exe`.
+Consulta tareas programadas, detalles o su definición XML mediante Task Scheduler 2.0 COM. `task list` y `task show` comparten la implementación de consulta.
+
+### Recursos y contadores de rendimiento
+
+```bash
+sys resources
+sys resources 1234 --json
+sys resources --find outlook --watch
+sys perf objects
+sys perf counters Processor
+sys perf sample '\Processor(_Total)\% Processor Time' --english --count 5 --interval 1000 --csv
+```
+
+El monitor de recursos usa la vista común de `sys top` y muestras reales de E/S y ETW. Los contadores PDH se consultan por ruta, usando nombres locales o `--english` al muestrear. Los datos no disponibles se distinguen de cero.
+
+### Consultas DNS
+
+```bash
+notsh dns example.org --type AAAA
+notsh dns example.org --type MX --server 1.1.1.1 --csv
+notsh dns 192.0.2.1 --type PTR
+```
+
+Consultas directas DNS por UDP, con TCP si la respuesta está truncada, TTL y errores explícitos. Se admiten A, AAAA, PTR, CNAME, MX, TXT, SRV, NS y SOA. Sin servidor explícito se consultan los servidores configurados en Windows.
 
 ---
 
