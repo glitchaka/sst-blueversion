@@ -95,7 +95,7 @@ impl LanNoteBus {
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_nanos();
-        let secret_key = StaticSecret::random_from_rng(OsRng);
+        let secret_key = StaticSecret::random();
         let public_key = PublicKey::from(&secret_key);
 
         Ok(Self {
