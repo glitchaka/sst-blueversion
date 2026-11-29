@@ -33,6 +33,8 @@ Sin argumentos:
   net connections
   net connections --established
   net established
+  net established outlook
+  net established 6214
   net established --csv
   net connections --state LISTENING
   net connections --pid PID
