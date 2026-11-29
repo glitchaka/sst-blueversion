@@ -720,6 +720,8 @@ Muestra las interfaces de red del equipo.
 
 ```bash
 net connections
+notsh connections --established --remote
+notsh connections --established --remote --csv
 net connections --established
 net connections --state LISTENING
 net connections --pid PID
