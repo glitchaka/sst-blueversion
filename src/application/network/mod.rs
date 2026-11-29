@@ -16,6 +16,16 @@ pub use discovery::NetworkDiscoveryService;
 pub use provider::NetworkProviderService;
 pub use traffic::NetworkTrafficService;
 
+/// Shared normalization for captured and interactive connection queries.
+pub(crate) fn established_filters(args:&[String])->Vec<String>{
+    let mut filters=vec!["--established".into(),"--remote".into()];
+    if let Some(target)=args.first().filter(|v|!v.starts_with('-')){
+        filters.push(if target.bytes().all(|b|b.is_ascii_digit()){"--pid".into()}else{"--process".into()});
+    }
+    filters.extend_from_slice(args);
+    filters
+}
+
 pub struct NetworkService {
     diagnostics: Arc<NetworkDiagnosticsService>,
     discovery: Arc<NetworkDiscoveryService>,
@@ -50,19 +60,7 @@ impl NetworkService {
             "lan-interfaces" => self.diagnostics.lan_interfaces(),
             "wlan-interfaces" => self.diagnostics.wlan_interfaces(),
             "connections" => self.diagnostics.connections(&args[1..]),
-            "established" => {
-                let mut filters=vec!["--established".into(),"--remote".into()];
-                let rest=&args[1..];
-                if let Some(target)=rest.first().filter(|v|!v.starts_with('-')){
-                    if target.bytes().all(|b|b.is_ascii_digit()){
-                        filters.push("--pid".into());
-                    }else{
-                        filters.push("--process".into());
-                    }
-                }
-                filters.extend_from_slice(rest);
-                self.diagnostics.connections(&filters)
-            },
+            "established" => self.diagnostics.connections(&established_filters(&args[1..])),
             "routes" => self.diagnostics.routes(),
             "dns" => self.diagnostics.dns(args.get(1..).unwrap_or_default()),
             "ping" => self.diagnostics.ping(args.get(1..).unwrap_or_default()),
@@ -102,8 +100,8 @@ impl NetworkService {
             Some("dns") => "net dns — resolución DNS\nuso: net dns HOST|IP\n",
             Some("trace") | Some("traceroute") => "net trace — trazado ICMP\nuso: net trace HOST\nalias: net traceroute HOST\n",
             Some("interfaces") => "net interfaces — muestra interfaces de red locales\nuso: net interfaces\n",
-            Some("established") => "net established — destinos TCP establecidos y programa propietario\nuso: net established [PID|PROGRAMA] [--page N|--all] [--csv|--json]\n",
-            Some("connections") => "net connections — muestra conexiones TCP/UDP y PID propietario\nuso: net connections [--established|--state ESTADO] [--tcp|--udp] [--pid PID] [--process NOMBRE] [--remote] [--page N|--all] [--csv|--json]\n",
+            Some("established") => "net established — destinos TCP establecidos y programa propietario\nuso: net established [PID|PROGRAMA] [--all] [--csv|--json]\n",
+            Some("connections") => "net connections — muestra conexiones TCP/UDP y PID propietario\nuso: net connections [--established|--state ESTADO] [--tcp|--udp] [--pid PID] [--process NOMBRE] [--remote] [--all] [--csv|--json]\n",
             Some("routes") => "net routes — muestra la tabla de rutas\nuso: net routes\n",
             Some("neighbors") | Some("arp") => "net neighbors — muestra vecinos IP/MAC\nuso: net neighbors\nalias: net arp\n",
             Some(other) => return Ok(CommandOutput::error(
