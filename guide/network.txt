@@ -32,8 +32,8 @@ Sin argumentos:
 
   net connections
   net connections --established
-  notsh connections --established --remote
-  notsh connections --established --remote --csv
+  net established
+  net established --csv
   net connections --state LISTENING
   net connections --pid PID
   net connections --process NOMBRE
