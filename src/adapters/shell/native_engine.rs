@@ -895,6 +895,7 @@ impl ShellCommandHost for WindowsShellHost {
         let spawn_cwd = super::native_process::working_directory(cwd)?;
         let resolved_program = super::native_process::resolve_program(program, &spawn_cwd, env);
         let script = resolve_shell_script(program, cwd);
+        let oem_text = script.is_none() && is_ipconfig(&resolved_program);
         let mut command = if let Some(script) = &script {
             let mut command = Command::new(std::env::current_exe()?);
             command.arg(script);
@@ -947,8 +948,8 @@ impl ShellCommandHost for WindowsShellHost {
                 let _ = child.kill();
                 let output = child.wait_with_output()?;
                 return Ok(ExecutionResult::from_parts(
-                    String::from_utf8_lossy(&output.stdout).into_owned(),
-                    String::from_utf8_lossy(&output.stderr).into_owned(),
+                    decode_native_text(&output.stdout, oem_text),
+                    decode_native_text(&output.stderr, oem_text),
                     130,
                 ));
             }
@@ -957,8 +958,8 @@ impl ShellCommandHost for WindowsShellHost {
                 self.record_child_cpu(&child);
                 let output = child.wait_with_output()?;
                 let status = output.status.code().unwrap_or(1);
-                let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
-                let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+                let stdout = decode_native_text(&output.stdout, oem_text);
+                let stderr = decode_native_text(&output.stderr, oem_text);
                 let stdout = if csv && status == 0 {
                     crate::presentation::csv_output::format_output(&stdout)
                 } else { stdout };
@@ -993,6 +994,7 @@ impl ShellCommandHost for WindowsShellHost {
         let spawn_cwd = super::native_process::working_directory(cwd)?;
         let resolved_program = super::native_process::resolve_program(program, &spawn_cwd, env);
         let script = resolve_shell_script(program, cwd);
+        let oem_text = script.is_none() && is_ipconfig(&resolved_program);
         let mut command = if let Some(script) = &script {
             let mut command = Command::new(std::env::current_exe()?);
             command.arg(script);
@@ -1033,8 +1035,8 @@ impl ShellCommandHost for WindowsShellHost {
             .context("no se pudo conectar stderr del comando nativo")?;
         let stdout_display = display.clone();
         let columns = crate::adapters::terminal::io::size().map(|s|s.0).unwrap_or(80);
-        let out_reader = std::thread::spawn(move || relay_live_console(stdout, stdout_display, false, columns));
-        let err_reader = std::thread::spawn(move || relay_live_console(stderr, display, true, columns));
+        let out_reader = std::thread::spawn(move || relay_live_console_encoded(stdout, stdout_display, false, columns, oem_text));
+        let err_reader = std::thread::spawn(move || relay_live_console_encoded(stderr, display, true, columns, oem_text));
 
         let input_error = if let (Some(bytes), Some(mut writer)) = (stdin, child.stdin.take()) {
             writer.write_all(bytes).err()
@@ -1786,11 +1788,55 @@ impl ShellCommandHost for WindowsShellHost {
 /// CR-based progress bars and any non-UTF8/binary output pass through intact.
 /// No line has to wait for the child to exit. This is a presentation boundary,
 /// not a command-specific formatter for ping or any other Windows executable.
+// Only known localized text sources use OEM decoding. Arbitrary binary
+// streams and UTF-8 output must remain unchanged.
+fn is_ipconfig(program: &Path) -> bool {
+    #[cfg(windows)]
+    { program.file_stem().and_then(|name| name.to_str()).is_some_and(|name| name.eq_ignore_ascii_case("ipconfig")) }
+    #[cfg(not(windows))]
+    { let _ = program; false }
+}
+
+#[cfg(windows)]
+fn decode_windows_code_page(bytes: &[u8], code_page: u32) -> Option<String> {
+    use windows_sys::Win32::Globalization::MultiByteToWideChar;
+    if bytes.is_empty() { return Some(String::new()); }
+    let len = i32::try_from(bytes.len()).ok()?;
+    let count = unsafe { MultiByteToWideChar(code_page, 0, bytes.as_ptr(), len, std::ptr::null_mut(), 0) };
+    if count <= 0 { return None; }
+    let mut wide = vec![0u16; count as usize];
+    let written = unsafe { MultiByteToWideChar(code_page, 0, bytes.as_ptr(), len, wide.as_mut_ptr(), count) };
+    if written <= 0 { return None; }
+    String::from_utf16(&wide[..written as usize]).ok()
+}
+
+fn decode_native_text(bytes: &[u8], oem_text: bool) -> String {
+    if let Ok(text) = std::str::from_utf8(bytes) { return text.to_owned(); }
+    #[cfg(windows)]
+    if oem_text {
+        let code_page = unsafe { windows_sys::Win32::Globalization::GetOEMCP() };
+        if let Some(text) = decode_windows_code_page(bytes, code_page) { return text; }
+    }
+    let _ = oem_text;
+    String::from_utf8_lossy(bytes).into_owned()
+}
+
+#[cfg(test)]
 fn relay_live_console<R: Read>(
+    reader: R,
+    sender: crate::adapters::terminal::io::DisplaySender,
+    diagnostic: bool,
+    columns: u16,
+) -> Result<()> {
+    relay_live_console_encoded(reader, sender, diagnostic, columns, false)
+}
+
+fn relay_live_console_encoded<R: Read>(
     mut reader: R,
     sender: crate::adapters::terminal::io::DisplaySender,
     diagnostic: bool,
     columns: u16,
+    oem_text: bool,
 ) -> Result<()> {
     let mut buffer = [0u8; 4096];
     let mut partial = Vec::<u8>::new();
@@ -1798,10 +1844,12 @@ fn relay_live_console<R: Read>(
     let mut report = crate::presentation::formatter::LiveReport::default();
     let mut flush = |line: &mut Vec<u8>, ending: &[u8]| {
         if line.is_empty() && ending.is_empty() { return; }
-        let mut rendered = if let Ok(text) = std::str::from_utf8(line) {
+        let converted = oem_text.then(|| decode_native_text(line, true));
+        let display_line = converted.as_ref().map_or(line.as_slice(), |text| text.as_bytes());
+        let mut rendered = if let Ok(text) = std::str::from_utf8(display_line) {
             use crate::presentation::formatter::Formatter;
-            if ending == b"\r" { line.clone() }
-            else if ending == b"\r\n" && text.trim_end().ends_with('%') && text.trim_end_matches('%').parse::<f32>().is_ok() { line.clone() }
+            if ending == b"\r" { display_line.to_vec() }
+            else if ending == b"\r\n" && text.trim_end().ends_with('%') && text.trim_end_matches('%').parse::<f32>().is_ok() { display_line.to_vec() }
             else if diagnostic { Formatter::live_layout(&Formatter::diagnostic(text),columns).into_bytes() }
             else { Formatter::live_layout(&report.line(text),columns).into_bytes() }
         } else {
@@ -1930,6 +1978,13 @@ mod general_live_output_tests {
         assert!(String::from_utf8_lossy(lines[0].bytes()).contains("tiempo=1ms"));
         assert!(String::from_utf8_lossy(lines[1].bytes()).contains("tiempo=2ms"));
         assert!(lines.iter().all(|line| line.bytes().ends_with(b"\r\n")));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn localized_ipconfig_oem_text_decodes_without_replacement_characters() {
+        assert_eq!(super::decode_windows_code_page(b"Configuraci\xa2n: M\x82xico, Espa\xa4a", 850).as_deref(), Some("Configuración: México, España"));
+        assert_eq!(super::decode_native_text("Configuración".as_bytes(), true), "Configuración");
     }
 
     #[test]
