@@ -235,7 +235,7 @@ fn process(args: &[String]) -> Result<CommandOutput> {
 "process — procesos Windows para scripts Nwash
 uso:
   process list
-  process info PID
+  process info PID [--csv]
   process tree PID
   process kill PID [--tree] [--force]
 
@@ -243,10 +243,15 @@ uso:
 "));
     }
     match args[0].as_str() {
-        "list"=>run("tasklist.exe",&[]),
+        "list"=>{
+            let mut options=vec!["--all".to_owned()];
+            options.extend_from_slice(&args[1..]);
+            crate::application::system::processes(&options)
+        }
         "info"=>{
-            let Some(pid)=args.get(1) else{return Ok(CommandOutput::error("process info: falta PID",2));};
-            run("tasklist.exe",&["/FI".into(),format!("PID eq {pid}"),"/V".into()])
+            let Some(pid)=args.get(1).and_then(|v|v.parse::<u32>().ok()) else{return Ok(CommandOutput::error("process info: requiere PID numérico",2));};
+            if args[2..].iter().any(|v|v!="--csv"){return Ok(CommandOutput::error("process info PID [--csv]",2));}
+            crate::application::system::process_by_pid(pid,args[2..].iter().any(|v|v=="--csv"))
         }
         "tree"=>{
             let Some(pid)=args.get(1).and_then(|value| value.parse::<u32>().ok()) else{return Ok(CommandOutput::error("process tree: requiere PID numérico",2));};
