@@ -49,7 +49,7 @@ impl NetworkService {
             "interfaces" => self.diagnostics.interfaces(),
             "lan-interfaces" => self.diagnostics.lan_interfaces(),
             "wlan-interfaces" => self.diagnostics.wlan_interfaces(),
-            "connections" => self.diagnostics.connections(),
+            "connections" => self.diagnostics.connections(&args[1..]),
             "routes" => self.diagnostics.routes(),
             "dns" => self.diagnostics.dns(args.get(1..).unwrap_or_default()),
             "ping" => self.diagnostics.ping(args.get(1..).unwrap_or_default()),
@@ -75,7 +75,7 @@ impl NetworkService {
 
     fn help(&self, topic: Option<&str>) -> Result<CommandOutput> {
         let text = match topic {
-            None => "net — red, descubrimiento, tráfico y proveedores\n\nuso: net SUBCOMANDO [opciones]\n\nsubcomandos:\n  interfaces              interfaces locales\n  connections             conexiones TCP/UDP y PID\n  routes                  tabla de rutas\n  dns HOST|IP             resolución DNS directa/inversa\n  ping HOST [-c N]        eco ICMP\n  trace HOST              trazado ICMP (alias: traceroute)\n  neighbors               vecinos IP/MAC (alias: arp)\n  conflicts [IP]          detecta una IPv4 observada con múltiples MAC\n  ports HOST [LISTA]      conectividad TCP a puertos\n  scan [RED] [opciones]   descubrimiento IPv4\n  monitor [RED]           monitor TUI de presencia\n  presence                historial persistente de presencia\n  identify OBJETIVO       identifica IP, MAC o nombre inventariado\n  traffic [opciones]      tráfico y conexiones por proceso\n  usage [opciones]        consumo LAN mediante proveedor activo\n  provider SUBCOMANDO     configuración de proveedores\n\nusa 'net help SUBCOMANDO' para ver opciones específicas.\n",
+            None => "net — red, descubrimiento, tráfico y proveedores\n\nuso: net SUBCOMANDO [opciones]\n\nsubcomandos:\n  interfaces              interfaces locales\n  connections             conexiones TCP/UDP, estado, PID y proceso\n  routes                  tabla de rutas\n  dns HOST|IP             resolución DNS directa/inversa\n  ping HOST [-c N]        eco ICMP\n  trace HOST              trazado ICMP (alias: traceroute)\n  neighbors               vecinos IP/MAC (alias: arp)\n  conflicts [IP]          detecta una IPv4 observada con múltiples MAC\n  ports HOST [LISTA]      conectividad TCP a puertos\n  scan [RED] [opciones]   descubrimiento IPv4\n  monitor [RED]           monitor TUI de presencia\n  presence                historial persistente de presencia\n  identify OBJETIVO       identifica IP, MAC o nombre inventariado\n  traffic [opciones]      tráfico y conexiones por proceso\n  usage [opciones]        consumo LAN mediante proveedor activo\n  provider SUBCOMANDO     configuración de proveedores\n\nusa 'net help SUBCOMANDO' para ver opciones específicas.\n",
             Some("scan") => "net scan — descubre equipos IPv4\nuso: net scan [RED] [--unknown|--authorized|--known] [--names] [--json|--csv]\nsin RED intenta usar la red IPv4 local; el escaneo está limitado a /20 o menor.\n",
             Some("monitor") => "net monitor — monitoriza presencia de equipos\nuso: net monitor [RED] [--unknown] [-m|--message|--say TEXTO]\ndentro del monitor: Enter abre 'Mensaje>'; escribe y pulsa Enter para enviar.\ncomandos del chat:\n  ::whoisalive\n  ::room NOMBRE [CLAVE] / ::join NOMBRE [CLAVE]\n  ::leave / ::where / ::rooms\n  ::pm IP MENSAJE\n  ::fingerprint\n  ::lore / ::peers / ::clear / ::help\nlas salas con CLAVE usan Argon2id + XChaCha20-Poly1305.\nlos PM usan X25519 + XChaCha20-Poly1305 y requieren descubrir antes al peer con ::whoisalive.\nfuera del prompt, q o Esc salen; dentro del prompt, Esc cancela la edición.\n-m/--message/--say siguen disponibles para arrancar publicando un mensaje inicial.\n",
             Some("presence") => "net presence — consulta historial de presencia\nuso: net presence [--json|--csv]\n",
@@ -89,7 +89,7 @@ impl NetworkService {
             Some("dns") => "net dns — resolución DNS\nuso: net dns HOST|IP\n",
             Some("trace") | Some("traceroute") => "net trace — trazado ICMP\nuso: net trace HOST\nalias: net traceroute HOST\n",
             Some("interfaces") => "net interfaces — muestra interfaces de red locales\nuso: net interfaces\n",
-            Some("connections") => "net connections — muestra conexiones TCP/UDP y PID propietario\nuso: net connections\n",
+            Some("connections") => "net connections — muestra conexiones TCP/UDP y PID propietario\nuso: net connections [--established|--state ESTADO] [--tcp|--udp] [--pid PID] [--process NOMBRE] [--csv|--json]\n",
             Some("routes") => "net routes — muestra la tabla de rutas\nuso: net routes\n",
             Some("neighbors") | Some("arp") => "net neighbors — muestra vecinos IP/MAC\nuso: net neighbors\nalias: net arp\n",
             Some(other) => return Ok(CommandOutput::error(
