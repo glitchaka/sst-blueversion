@@ -76,7 +76,7 @@ pub(in crate::presentation) fn semantic_components(screen:&vt100::Screen)->Vec<R
             if row>0&&surface(row-1,start)==Some(rgb){continue;}
             let mut height=1;
             while row+height<rows&&(start..col).all(|c|surface(row+height,c)==Some(rgb)){height+=1;}
-            if height<2||col-start<4{continue;}
+            if col-start<4{continue;}
             let kind=19;
             let tone=match metric.role(value,None){super::Role::Failure=>2,super::Role::Warning=>1,_=>0};
             marks.push(ReportGraphic{row,rows:height,start,end:col,kind,ratio:value/100.,tone});
