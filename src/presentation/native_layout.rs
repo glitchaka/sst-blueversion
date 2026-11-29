@@ -135,7 +135,6 @@ pub(in crate::presentation) fn report_graphics(screen: &vt100::Screen) -> Vec<Re
     });
     let has_text = |r,c| screen.cell(r,c).is_some_and(|v| !v.contents().trim().is_empty());
     let mut result = Vec::new();
-    let mut group: Option<(u16,u16)> = None;
     for row in 0..rows {
         let first = (0..cols).find(|&c| has_text(row,c));
         let last = (0..cols).rev().find(|&c| has_text(row,c));
@@ -147,30 +146,13 @@ pub(in crate::presentation) fn report_graphics(screen: &vt100::Screen) -> Vec<Re
         if let Some((start,last)) = title {
             if table {
                 result.push(ReportGraphic{row,rows:1,start,end:last.saturating_add(1),kind:3,ratio:0.0,tone:0});
-            } else {
-                let primary=bg(row,0)==Some(REPORT_HEADER_RGB);
-                // Primary headings reserve their own leading gutter and a
-                // short trailing edge. Secondary headings remain unframed.
-                let (start,end)=if primary {
-                    (0,last.saturating_add(3).min(cols))
-                } else {
-                    (start,last.saturating_add(1).min(cols))
-                };
-                result.push(ReportGraphic{row,rows:1,start,end,kind:0,ratio:0.0,tone:if primary {1}else{0}});
+            } else if bg(row,0)==Some(REPORT_HEADER_RGB) {
+                // Only an explicitly reserved title region gets native geometry.
+                // Ordinary headings retain their text hierarchy, not ornaments.
+                result.push(ReportGraphic{row,rows:1,start:0,end:last.saturating_add(3).min(cols),kind:0,ratio:0.0,tone:1});
             }
         }
 
-        let field = first.is_some_and(|c|c>=2)
-            && !matches!(bg(row,0),Some(crate::presentation::formatter::GROUP_FIELDS_RGB))
-            && first.is_some_and(|c| role(row,c)==Some(Role::Label))
-            && (0..cols).any(|c| role(row,c)==Some(Role::Label) && screen.cell(row,c).is_some_and(|v|v.contents().contains(':')))
-            && (0..cols).any(|c|has_text(row,c)&&matches!(role(row,c),Some(Role::Value|Role::Success|Role::Warning|Role::Failure|Role::Optimal)));
-        if field {
-            let start=first.unwrap_or(0);
-            if let Some((_,left))=group.as_mut(){*left=(*left).min(start);} else {group=Some((row,start));}
-        } else if let Some((begin,left))=group.take() {
-            if row-begin>=2 {result.push(ReportGraphic{row:begin,rows:row-begin,start:left,end:left,kind:1,ratio:0.0,tone:0});}
-        }
         // Explicit status tokens are emitted by the common formatter only
         // for a known status field or column. A metric, filename or help
         // sentence with the same foreground cannot acquire a badge.
@@ -217,9 +199,6 @@ pub(in crate::presentation) fn report_graphics(screen: &vt100::Screen) -> Vec<Re
                 result.push(ReportGraphic{row,rows:1,start,end:col,kind:if col-start<7 && matches!(kind,8|9){2}else{kind},ratio,tone});
             }
         }
-    }
-    if let Some((begin,left))=group {
-        if rows-begin>=2 {result.push(ReportGraphic{row:begin,rows:rows-begin,start:left,end:left,kind:1,ratio:0.0,tone:0});}
     }
     result.extend(feature_dividers(screen));
     result
