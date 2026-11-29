@@ -1,1 +1,1 @@
-Compile current sources including shared graphical connection viewer, direct PID/program filters and removal of inferred decoration. No tests, launches or publication.
+Compile the rejected blue.1 visual revision: linear CPU/RAM, waiting-only rings, removal of inferred divider, palette swatches, account table alignment and compact config. No tests, launches or publication.
