@@ -217,6 +217,17 @@ sys users USUARIO --domain
 
 Consulta cuentas locales o del dominio mediante las herramientas nativas de Windows.
 
+### Grupos locales
+
+```bash
+sys groups
+sys groups "Administradores"
+sys groups --csv
+sys groups "Administradores" --json
+```
+
+Consulta grupos y miembros directos mediante Win32 NetAPI, sin ejecutar `net.exe`. El nombre del grupo depende del idioma de Windows.
+
 ### Drivers y dispositivos PnP
 
 ```bash
@@ -705,9 +716,14 @@ Muestra las interfaces de red del equipo.
 
 ```bash
 net connections
+net connections --established
+net connections --state LISTENING
+net connections --pid PID
+net connections --process NOMBRE
+net connections --established --csv
 ```
 
-Muestra protocolo, dirección local, dirección remota, estado y PID de las conexiones activas.
+Consulta sockets TCP/UDP mediante Win32, sin límite de registros, con dirección local y remota, estado, PID y proceso. Se admiten filtros combinables `--tcp`, `--udp`, `--state`, `--pid` y `--process`, y exportación `--csv` o `--json`.
 
 ### Rutas
 
