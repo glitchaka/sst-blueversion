@@ -51,6 +51,7 @@ No se considera implementada una herramienta por ejecutar net.exe, netsh.exe, sc
 | Herramienta de referencia | Interfaz SST | Estado y criterio pendiente |
 |---|---|---|
 | netstat -ano / ESTABLISHED | net connections --established | Filtro TCP, IPv4/IPv6, PID, proceso, CSV/JSON sin límite artificial, aplicado en fuente; pendiente compilación y validación. |
+| Get-NetTCPConnection -State Established + Get-Process | notsh connections --established --remote | Vista de destinos remotos con IP y puerto en columnas independientes, PID y programa propietario. Obtener TCP IPv4/IPv6 mediante GetExtendedTcpTable y nombres de proceso mediante API nativa; sin PowerShell, CMD ni ejecutables externos. Filtros por PID/proceso y CSV/JSON, sin límite artificial. Implementado en fuente (993159f); pendiente compilación y validación. |
 | net user | sys users [USUARIO] [--domain] | Sustituido net.exe por NetUserEnum / NetUserGetInfo y consulta de grupos; preservar SAM frente a AD y perfiles, exportación y errores; pendiente compilación y validación. |
 | net localgroup | sys groups [GRUPO] | NetLocalGroupEnum/GetMembers; consulta de miembros directos y CSV/JSON, aplicado en fuente; pendiente compilación y validación. |
 | schtasks /query | sys tasks [NOMBRE] | Sustituir wrapper por Task Scheduler 2.0 COM, recorrer carpetas, estados, última y próxima ejecución, resultado, usuario, acción y XML. Compartir implementación de consulta con task list/show. |
