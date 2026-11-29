@@ -18,6 +18,28 @@ pub(super) struct Document {
     pub fields: Vec<Field>,
 }
 
+impl Field {
+    pub fn percentage(&self) -> Option<i32> {
+        match self.key.as_str() {
+            "SST_FOCUSED_OPACITY" | "SST_UNFOCUSED_OPACITY" | "SST_BACKGROUND_IMAGE_OPACITY" =>
+                self.value.parse::<i32>().ok().filter(|n| (0..=100).contains(n)),
+            _ => None,
+        }
+    }
+
+    pub fn section(&self) -> &'static str {
+        match self.key.as_str() {
+            "" => "Alias",
+            key if key.starts_with("SST_BACKGROUND") => "Fondo",
+            key if key.starts_with("SST_FONT") || key.starts_with("SST_CELL") => "Texto y paleta",
+            "SST_BACKDROP" | "SST_FOCUSED_OPACITY" | "SST_UNFOCUSED_OPACITY" |
+            "SST_CORNER_RADIUS" | "SST_CONTENT_TOP_GAP" |
+            "SST_TERMINAL_PADDING_X" | "SST_TERMINAL_PADDING_Y" => "Ventana",
+            _ => "Variables",
+        }
+    }
+}
+
 fn label(key: &str) -> &str {
     match key {
         "SST_BACKDROP" => "Efecto de ventana",

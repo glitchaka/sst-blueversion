@@ -2561,18 +2561,26 @@ pub(crate) fn open_config_menu(path: &std::path::Path) -> Result<bool> {
 
 fn install_config_form(ui: &SstBlueWindow, document: super::config_document::Document) {
     let draft = Rc::new(RefCell::new(document.fields.iter().map(|f| f.value.clone()).collect::<Vec<_>>()));
-    let fields = document.fields.iter().map(|f| ConfigField {
+    let mut order: Vec<usize> = (0..document.fields.len()).collect();
+    order.sort_by_key(|&i| document.fields[i].section());
+    let fields = order.iter().enumerate().map(|(row, &i)| {
+        let f = &document.fields[i];
+        let starts_section = row == 0 || document.fields[order[row - 1]].section() != f.section();
+        ConfigField {
+        section: (if starts_section { f.section() } else { "" }).into(),
+        percentage: f.percentage().unwrap_or(-1),
         label: f.label.as_str().into(),
         value: f.value.as_str().into(),
         choices: ModelRc::new(VecModel::from(f.choices.iter().map(|s| SharedString::from(s.as_str())).collect::<Vec<_>>())),
         choice: f.choices.iter().position(|s| s == &f.value).unwrap_or(0) as i32,
         secret: f.secret,
+        }
     }).collect::<Vec<_>>();
     ui.set_config_fields(ModelRc::new(VecModel::from(fields)));
     ui.set_config_message(SharedString::default());
     let edited = draft.clone();
     ui.on_config_edit(move |index, value| {
-        if let Some(slot) = edited.borrow_mut().get_mut(index as usize) { *slot = value.to_string(); }
+        if let Some(&i) = order.get(index as usize) { edited.borrow_mut()[i] = value.to_string(); }
     });
     let weak = ui.as_weak();
     ui.on_config_save(move || {

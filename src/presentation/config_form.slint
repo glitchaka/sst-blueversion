@@ -1,8 +1,8 @@
-import { Button, ComboBox, LineEdit, ScrollView } from "std-widgets.slint";
+import { Button, ComboBox, LineEdit, Slider, ScrollView } from "std-widgets.slint";
 import { CutFrame, FieldBracket } from "graphic_kit.slint";
 
 export struct ConfigField {
-    label: string, value: string, choices: [string], choice: int, secret: bool,
+    section: string, percentage: int, label: string, value: string, choices: [string], choice: int, secret: bool,
 }
 
 export component ConfigForm inherits Rectangle {
@@ -29,16 +29,31 @@ export component ConfigForm inherits Rectangle {
         ScrollView {
             VerticalLayout {
                 spacing: 4px; padding-right: 12px;
-                for field[i] in root.fields : HorizontalLayout {
+                for field[i] in root.fields : VerticalLayout {
+                    if field.section != "" : HorizontalLayout {
+                        spacing: 10px; height: 32px;
+                        Text { text: field.section; color: root.accent; font-size: 17px; font-weight: 700; vertical-alignment: center; }
+                        Rectangle { vertical-stretch: 0; height: 1px; background: root.accent; }
+                    }
+                    HorizontalLayout {
                     spacing: 8px; height: 34px;
                     Text { width: min(185px, root.width * 0.40); text: field.label; color: root.ink; vertical-alignment: center; overflow: elide; }
-                    if field.choices.length == 0 : LineEdit {
+                    if field.percentage >= 0 : HorizontalLayout {
+                        spacing: 8px;
+                        amount := Slider {
+                            minimum: 0; maximum: 100; value: field.percentage;
+                            changed(v) => { root.edit(i, round(v) + ""); }
+                        }
+                        Text { width: 48px; text: round(amount.value) + "%"; color: root.ink; vertical-alignment: center; horizontal-alignment: right; }
+                    }
+                    if field.percentage < 0 && field.choices.length == 0 : LineEdit {
                         text: field.value; input-type: field.secret ? password : text;
                         edited(value) => { root.edit(i,value); }
                     }
                     if field.choices.length > 0 : ComboBox {
                         model: field.choices; current-index: field.choice;
                         selected(value) => { root.edit(i,value); }
+                    }
                     }
                 }
             }
