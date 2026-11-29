@@ -4705,7 +4705,7 @@ dependencies = [
 
 [[package]]
 name = "sst"
-version = "0.1.15-blue.1"
+version = "0.1.15-blue.2"
 dependencies = [
  "anyhow",
  "arboard",
