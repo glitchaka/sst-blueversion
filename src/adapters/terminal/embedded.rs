@@ -274,6 +274,7 @@ impl EmbeddedSession {
         self.config_reload_requested.swap(false, Ordering::SeqCst)
     }
     pub fn raw_mode(&self) -> bool { self.raw.load(Ordering::SeqCst) }
+    pub fn command_busy(&self)->bool {self.busy.load(Ordering::SeqCst)}
     pub fn completion_is_palette(&self)->bool{
         let line=self.line.iter().collect::<String>();
         let mut words=line.split_ascii_whitespace();
