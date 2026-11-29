@@ -1,25 +1,32 @@
 {
   "schema": 1,
-  "version": "0.1.15-blue.1",
+  "version": "0.1.15-blue.2",
   "channel": "blue",
-  "published_at": "2026-11-29T21:24:21.4713359+00:00",
-  "asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.1/sst.exe",
-  "sha256": "d10f6f6afe377229afd5a75bbf0e6cb24955a0ae3382738c8a1a432d35937c3c",
-  "size": 63960064,
-  "updater_asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.1/sst-updater.exe",
-  "updater_sha256": "46d813b5e6f2985d84a6407a555750577ae37e1f3ceccc33ed81ae2c09af261f",
+  "published_at": "2026-11-29T23:55:33.5861720+00:00",
+  "asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.2/sst.exe",
+  "sha256": "fefcd097038b5fd1feeecaeee5ae8c9939b2a9183957eb5e7356d7de0f02b0b7",
+  "size": 64150528,
+  "updater_asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.2/sst-updater.exe",
+  "updater_sha256": "02e6c96f286156b1d00c071ff6fbebd5814e3fefe671b9cd1c2d7de5805651e9",
   "updater_size": 433664,
   "changes": [
-    "El comando config abre el editor gráfico de sstrc dentro de la consola para ajustar la paleta, el fondo, la opacidad y los alias.",
-    "El monitor de red adapta sus secciones al ancho de la ventana.",
-    "Los mensajes privados LAN usan la versión corregida de la biblioteca de intercambio de claves X25519."
+    "Correcciones de presentación: escalas lineales de CPU y RAM, anillos reservados a esperas reales, eliminación de la línea inferida y jerarquía de salida compacta.",
+    "Selector de paletas con muestras de colores originales y vista previa sin guardar hasta confirmar.",
+    "Configuración compacta, alineación de cuentas locales y eliminación de encabezados redundantes.",
+    "Conversión de la salida localizada de ipconfig desde la página de códigos OEM de Windows a UTF-8, tanto en consola interactiva como en captura directa.",
+    "`sys tasks`, `task list` y `task show`: consultas Task Scheduler 2.0 COM, detalle, XML y exportación.",
+    "`notsh dns`: consultas DNS directas UDP/TCP, tipos A, AAAA, PTR, CNAME, MX, TXT, SRV, NS y SOA, TTL y servidor explícito.",
+    "`sys resources`: CPU, RAM, E/S, red ETW y conexiones por proceso; vista interactiva y exportación.",
+    "`sys perf`: objetos, contadores, instancias y muestreo PDH.",
+    "`sys prefetch`: lectura SCCA/PF y MAM, fechas internas, ejecuciones y referencias.",
+    "Ayudas, README, autocompletado y CSV/JSON de las consultas nuevas."
   ],
   "setup": {
-    "name": "SST-Setup-0.1.15-blue.1.exe",
-    "url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.1/SST-Setup-0.1.15-blue.1.exe",
-    "sha256": "26b797f978abc7638d046e18e770ad5c44abcb2d7d3a75e73814fbe34e4e2e2f",
-    "size": 73149583,
+    "name": "SST-Setup-0.1.15-blue.2.exe",
+    "url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.2/SST-Setup-0.1.15-blue.2.exe",
+    "sha256": "f62b5d938d6925a60b70cce75394b1c4d9fb8bf6493126dd149f0f3c66d4d3c9",
+    "size": 73340047,
     "single_use": true,
-    "package_id": "e48a1d35094690aad7763167b7ca50f4"
+    "package_id": "4d36e440413c52300c5c85947862b6a3"
   }
 }
