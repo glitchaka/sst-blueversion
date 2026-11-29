@@ -72,20 +72,20 @@ impl BuiltinCommand for ToolsBuiltin {
 
 fn help_output() -> CommandOutput {
     CommandOutput::ok(
-        "SST Tools\n\n\
+        "SST Tools — diagnóstico y reparación\n\n\
          Diagnóstico, reparación, limpieza y desinstalación por producto.\n\n\
-         Sintaxis\n\
+         Uso: tools <producto> <acción> [opciones]\n\
            tools list\n\
            tools <producto> <acción> [opciones]\n\n\
-         Familias disponibles\n\
-           Office / Microsoft 365\n\
+         Familias disponibles:\n\
+           Office / Microsoft 365:\n\
              tools office diagnose\n\
              tools office diagnose --detail\n\
              tools office auth repair\n\
              tools office scrub [all|m365|2024|2021|2019|2016|2013|2010|2007]\n\
              tools office sara [VERSION]\n\
              tools office scrub-current [VERSION]\n\n\
-         Office\n\
+         Office:\n\
            diagnose evalúa salud, prioriza fallos y recomienda pasos.\n\
            --detail añade evidencia de instalación, Outlook, WebView2, WAM/AAD Broker,\n\
            TokenBroker, Entra/PRT y cachés. No modifica el equipo.\n\
