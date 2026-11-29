@@ -53,12 +53,12 @@ impl NetworkDiagnosticsService {
     }
 
     pub fn connections(&self, args: &[String]) -> Result<CommandOutput> {
-        let usage="net connections [--established|--state ESTADO] [--tcp|--udp] [--pid PID] [--process NOMBRE] [--csv|--json]";
+        let usage="net connections [--established|--state ESTADO] [--tcp|--udp] [--pid PID] [--process NOMBRE] [--remote] [--csv|--json]";
         let mut state:Option<String>=None;
         let mut protocol:Option<&str>=None;
         let mut pid:Option<u32>=None;
         let mut process:Option<String>=None;
-        let (mut csv,mut json)=(false,false);
+        let (mut csv,mut json,mut remote_only)=(false,false,false);
         let mut iter=args.iter();
         while let Some(arg)=iter.next(){
             match arg.as_str(){
@@ -76,6 +76,7 @@ impl NetworkDiagnosticsService {
                     Some(v) if !v.is_empty()&&!v.starts_with('-')=>process=Some(v.to_lowercase()),
                     _=>return Ok(CommandOutput::error(usage,2)),
                 },
+                "--remote" if !remote_only=>remote_only=true,
                 "--csv" if !csv&&!json=>csv=true,
                 "--json" if !json&&!csv=>json=true,
                 _=>return Ok(CommandOutput::error(usage,2)),
@@ -95,6 +96,36 @@ impl NetworkDiagnosticsService {
         }
         rows.retain(|r|process.as_ref().is_none_or(|p|r.process.to_lowercase().contains(p)));
         rows.sort_by(|a,b|a.pid.cmp(&b.pid).then(a.local.cmp(&b.local)).then(a.remote.cmp(&b.remote)));
+        if remote_only {
+            #[derive(Serialize)]
+            struct RemoteConnection { remote_address:String, remote_port:Option<u16>, pid:u32, process:String }
+            let projected=rows.iter().map(|r|{
+                let endpoint=r.remote.parse::<SocketAddr>().ok();
+                RemoteConnection{
+                    remote_address:endpoint.map(|e|e.ip().to_string()).unwrap_or_else(||r.remote.clone()),
+                    remote_port:endpoint.map(|e|e.port()),
+                    pid:r.pid,process:r.process.clone(),
+                }
+            }).collect::<Vec<_>>();
+            if json{return Ok(CommandOutput::ok(format!("{}\n",serde_json::to_string_pretty(&projected)?)));}
+            let mut out=String::new();
+            if csv{
+                use crate::support::csv::escape;
+                out.push_str("remote_address,remote_port,pid,process\n");
+                for r in projected{
+                    out.push_str(&format!("{},{},{},{}\n",escape(&r.remote_address),r.remote_port.map(|p|p.to_string()).unwrap_or_default(),r.pid,escape(&r.process)));
+                }
+            }else{
+                let width=projected.iter().map(|r|r.remote_address.len()).max().unwrap_or(13).max(13);
+                out.push_str(&format!("{:<width$}  {:>6}  {:>8}  PROGRAMA\n","DESTINO","PUERTO","PID"));
+                if projected.is_empty(){out.push_str("Sin conexiones que coincidan con los filtros.\n");}
+                for r in projected {
+                    let port=r.remote_port.map(|p|p.to_string()).unwrap_or_else(||"-".into());
+                    out.push_str(&format!("{:<width$}  {:>6}  {:>8}  {}\n",r.remote_address,port,r.pid,r.process));
+                }
+            }
+            return Ok(CommandOutput::ok(out));
+        }
         if json{return Ok(CommandOutput::ok(format!("{}\n",serde_json::to_string_pretty(&rows)?)));}
         if csv{
             use crate::support::csv::escape;
