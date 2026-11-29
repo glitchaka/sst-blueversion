@@ -141,7 +141,7 @@ pub(in crate::presentation) fn report_graphics(screen: &vt100::Screen) -> Vec<Re
         let last = (0..cols).rev().find(|&c| has_text(row,c));
         let table = (0..cols).any(|c| bg(row,c)==Some((56,54,46)));
         let title = first.zip(last).filter(|&(a,b)| {
-            (a..=b).all(|c| !has_text(row,c)||role(row,c)==Some(Role::Title))
+            (a..=b).all(|c| !has_text(row,c)||role(row,c).is_some_and(|r|r.style().section))
                 && (a..=b).any(|c|screen.cell(row,c).is_some_and(|v|v.contents().chars().any(char::is_alphabetic)))
         });
         if let Some((start,last)) = title {
