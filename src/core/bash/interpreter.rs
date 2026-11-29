@@ -2200,7 +2200,8 @@ impl Interpreter {
         // Output formats belong to Nwash, not to each command. Consume the
         // modifier after word expansion, then convert the completed result
         // BEFORE output redirection writes it to disk or a pipeline reads it.
-        let csv_output = words.len() > 1 && words.last().is_some_and(|word| word == "--csv");
+        let native_csv = matches!(name.as_str(),"net"|"notsh") && words.get(1).is_some_and(|v|matches!(v.as_str(),"connections"|"established"));
+        let csv_output = !native_csv && words.len() > 1 && words.last().is_some_and(|word| word == "--csv");
         let args = if csv_output { &words[1..words.len() - 1] } else { &words[1..] };
 
         // Full-screen tools have no stable tabular stdout; do not enter their
