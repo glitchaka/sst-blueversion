@@ -7,6 +7,7 @@ export struct ConfigField {
 
 export component ConfigForm inherits Rectangle {
     in property <[ConfigField]> fields;
+    in property <[color]> palette-preview;
     in property <color> surface;
     in property <color> ink;
     in property <color> accent;
@@ -19,7 +20,8 @@ export component ConfigForm inherits Rectangle {
     // Consume pointer events in the gaps between controls.
     TouchArea { }
     VerticalLayout {
-        padding: 12px; spacing: 8px;
+        width: min(parent.width, 850px); x: (parent.width - self.width) / 2;
+        height: parent.height; padding: 16px; spacing: 8px;
         HorizontalLayout {
             spacing: 8px;
             FieldBracket { width: 12px; height: 32px; ink: root.accent; }
@@ -54,6 +56,13 @@ export component ConfigForm inherits Rectangle {
                         model: field.choices; current-index: field.choice;
                         selected(value) => { root.edit(i,value); }
                     }
+                    }
+                    if field.label == "Paleta" : HorizontalLayout {
+                        spacing: 4px; height: 20px;
+                        Rectangle { width: min(185px, root.width * 0.40); background: transparent; }
+                        for swatch in root.palette-preview : Rectangle {
+                            background: swatch; border-color: root.ink; border-width: 1px;
+                        }
                     }
                 }
             }
