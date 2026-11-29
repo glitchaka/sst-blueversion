@@ -171,9 +171,10 @@ slint::slint! {
     import { ConfigForm, ConfigField } from "config_form.slint";
     import { EditorialDemo } from "editorial_demo.slint";
     import { AngularMark, CutFrame, Registration, FieldBracket, SteppedDivider, AsymmetricHeader } from "graphic_kit.slint";
-    import { RadialTwenty, RingEight, SegmentedProgress, IndeterminateWait, HatchedTransfer, ActivityScale } from "graphic_kit.slint";
+    import { SegmentedProgress, IndeterminateWait, HatchedTransfer, ActivityScale } from "graphic_kit.slint";
     import { WarningTriangle, StateBadge } from "graphic_kit.slint";
-    import { LinearScale, ThresholdScale, ProportionalReadout, ContinuityCell, RouteBranch, RailFolio, CompactRule, MetadataTab } from "graphic_kit.slint";
+    import { LinearScale, ContinuityCell, RouteBranch, RailFolio, CompactRule, MetadataTab } from "graphic_kit.slint";
+    export struct CompletionItem { label: string, swatches: [color] }
     export struct NativeGraphic { x: float, y: float, w: float, h: float, kind: int, ratio: float, tone: int }
     // Rendered vector outlines, never made of VT100/ASCII characters.
     // Transparent interiors preserve the user's terminal artwork and logo.
@@ -327,7 +328,7 @@ slint::slint! {
         in property <[NativeGraphic]> report-graphics;
         in property <bool> completion-visible;
         in property <bool> completion-expanded;
-        in property <[string]> completion-items;
+        in property <[CompletionItem]> completion-items;
         in property <int> completion-first;
         in property <int> completion-selected;
         in property <int> completion-count;
@@ -455,10 +456,9 @@ slint::slint! {
                 background: transparent;
                 visible: !root.keygen-visible && root.demo-page == 0 && mark.kind != 0;
                 if mark.kind == 1 : FieldBracket { width: parent.width; height: parent.height; ink: OutputTheme.rail; thickness: 1.5px; }
-                if mark.kind == 2 : SegmentedProgress {
+                if mark.kind == 2 : LinearScale {
                     width: parent.width; height: parent.height; ratio: mark.ratio;
-                    ink: mark.tone == 2 ? OutputTheme.failure : mark.tone == 1 ? OutputTheme.warning : OutputTheme.success;
-                    track: OutputTheme.track;
+                    ink: OutputTheme.accent; track: OutputTheme.track; line: OutputTheme.muted;
                 }
                 if mark.kind == 3 : SteppedDivider { width: parent.width; height: parent.height; ink: OutputTheme.rail; thickness: 1px; }
                 if mark.kind == 4 && (mark.tone == 1 || mark.tone == 3) : StateBadge {
@@ -469,29 +469,6 @@ slint::slint! {
                     width: parent.width; height: parent.height; ink: OutputTheme.warning;
                 }
                 if mark.kind == 7 : LinearScale { width: parent.width; height: parent.height; ratio: mark.ratio; ink: mark.tone == 2 ? OutputTheme.failure : mark.tone == 1 ? OutputTheme.warning : OutputTheme.success; track: OutputTheme.track; line: OutputTheme.muted; }
-                if mark.kind == 8 : ThresholdScale {
-                    width: parent.width; height: parent.height; ratio: mark.ratio; threshold: 0.5;
-                    ink: mark.tone == 2 ? OutputTheme.failure : mark.tone == 1 ? OutputTheme.warning : OutputTheme.success;
-                    track: OutputTheme.track; limit: OutputTheme.warning;
-                }
-                if mark.kind == 9 : ProportionalReadout {
-                    width: parent.width; height: parent.height; ratio: mark.ratio;
-                    ink: mark.tone == 2 ? OutputTheme.failure : mark.tone == 1 ? OutputTheme.warning : OutputTheme.success; track: OutputTheme.track;
-                }
-                if mark.kind == 15 : RadialTwenty {
-                    x: (parent.width - self.width)/2; y: (parent.height - self.height)/2;
-                    width: min(parent.width,parent.height); height: self.width;
-                    value: round(mark.ratio*100);
-                    ink: mark.tone == 2 ? OutputTheme.failure : mark.tone == 1 ? OutputTheme.warning : OutputTheme.accent;
-                    track: OutputTheme.track; line: OutputTheme.rule;
-                }
-                if mark.kind == 16 : RingEight {
-                    x: (parent.width - self.width)/2; y: (parent.height - self.height)/2;
-                    width: min(parent.width,parent.height); height: self.width;
-                    value: round(mark.ratio*100);
-                    ink: mark.tone == 2 ? OutputTheme.failure : mark.tone == 1 ? OutputTheme.warning : OutputTheme.success;
-                    track: OutputTheme.track; line: OutputTheme.rule;
-                }
                 if mark.kind == 19 : LinearScale {
                     x: 2px; y: parent.height*0.36; width: max(1px,parent.width - 4px); height: parent.height*0.28;
                     ratio: mark.ratio; ink: mark.tone == 2 ? OutputTheme.failure : mark.tone == 1 ? OutputTheme.warning : OutputTheme.success;
@@ -516,7 +493,6 @@ slint::slint! {
                     x: 0px; y: max(0px,parent.height - 1px); width: parent.width; height: 1px; background: OutputTheme.rule;
                     Rectangle { x: 0px; y: 0px; width: min(30px,parent.width); height: 1px; background: OutputTheme.accent; }
                 }
-                if mark.kind == 14 : Rectangle { x: parent.width / 2; width: 1px; height: parent.height; background: OutputTheme.rule; }
                 if mark.kind == 6 : Registration {
                     width: parent.width; height: parent.height; outline: OutputTheme.accent; thickness: 1px;
                 }
@@ -638,9 +614,16 @@ slint::slint! {
                 AngularMark { visible: root.completion-selected == root.completion-first + i; width: parent.width; height: parent.height; ink: OutputTheme.accent; }
                 Registration { visible: root.completion-selected == root.completion-first + i; width: parent.width; height: parent.height; outline: OutputTheme.accent; thickness: 1px; }
                 Text {
-                    x: 8px; y: 0px; width: parent.width - 16px; height: parent.height;
-                    text: item; color: root.completion-selected == root.completion-first + i ? OutputTheme.on-accent : OutputTheme.text; font-family: "Cascadia Mono";
+                    x: 8px; y: 0px; width: max(0px,parent.width - 16px - (item.swatches.length > 0 ? min(parent.width * 0.48, 148px) : 0px)); height: parent.height;
+                    text: item.label; color: root.completion-selected == root.completion-first + i ? OutputTheme.on-accent : OutputTheme.text; font-family: "Cascadia Mono";
                     font-size: min(13px,parent.height * 0.72); vertical-alignment: center; overflow: elide;
+                }
+                if item.swatches.length > 0 : HorizontalLayout {
+                    width: min(parent.width * 0.48, 148px); x: parent.width - self.width - 12px;
+                    y: 3px; height: max(1px,parent.height - 6px); spacing: 2px;
+                    for swatch in item.swatches : Rectangle {
+                        background: swatch; border-width: 1px; border-color: OutputTheme.text;
+                    }
                 }
                 TouchArea { clicked => { root.completion-action(root.completion-first + i); terminal-focus.focus(); } }
             }
@@ -1912,6 +1895,12 @@ fn is_meter_surface(color:vt100::Color)->bool {
     use crate::presentation::formatter::{METER_OK_RGB,METER_WARN_RGB,METER_BAD_RGB};
     matches!(color,vt100::Color::Rgb(r,g,b) if [(60,56,55),METER_OK_RGB,METER_WARN_RGB,METER_BAD_RGB].contains(&(r,g,b)))
 }
+fn palette_swatches(name:&str)->ModelRc<slint::Color>{
+    let Some(p)=crate::core::palettes::get(name) else{return ModelRc::default();};
+    let original=[0x282828u32,0xEBDBB2,0xFABD2F,0xFE8019,0x83A598,0x8EC07C,0xFB4934];
+    let colors=if p.swatches.is_empty(){&original[..]}else{p.swatches};
+    ModelRc::new(VecModel::from(colors.iter().map(|&v|slint::Color::from_rgb_u8((v>>16) as u8,(v>>8) as u8,v as u8)).collect::<Vec<_>>()))
+}
 fn apply_terminal_palette(ui:&SstBlueWindow,palette:&str) {
     let p=demo_colors(palette);
     let theme=ui.global::<OutputTheme>();
@@ -2944,7 +2933,11 @@ pub fn run() -> Result<()> {
                 if let Some((items,selected,expanded))=completion.filter(|_|show_completion) {
                     let count=if expanded {3}else{1};
                     let first=if expanded {selected.saturating_sub(1).min(items.len().saturating_sub(count))}else{selected};
-                    let shown=items.iter().skip(first).take(count).map(|s|slint::SharedString::from(s.chars().map(|c|if c.is_control(){'�'}else{c}).collect::<String>())).collect::<Vec<_>>();
+                    let palette_picker=model.session.completion_is_palette();
+                    let shown=items.iter().skip(first).take(count).map(|s|CompletionItem {
+                        label:s.chars().map(|c|if c.is_control(){'�'}else{c}).collect::<String>().into(),
+                        swatches: if palette_picker {palette_swatches(s)}else{ModelRc::default()},
+                    }).collect::<Vec<_>>();
                     let (left,top,w,h)=model.geometry();
                     let factor=model.scale.max(0.5);
                     ui.set_completion_x(left/factor);
