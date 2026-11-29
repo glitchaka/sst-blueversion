@@ -136,7 +136,7 @@ impl NetworkBuiltin {
            notsh wlan show profiles        perfiles inalámbricos\n\
            notsh interface ipv4 show interfaces   interfaces IPv4\n\
            notsh routes                    tabla de rutas\n\
-           notsh connections               conexiones TCP/UDP y PID\n\
+           notsh connections [--established] conexiones TCP/UDP, estado, PID y proceso\n\
            notsh neighbors                 vecinos IP/MAC\n\
            notsh dns HOST|IP               resolución directa/inversa\n\
            notsh ping HOST [-c N]          eco ICMP\n\
@@ -180,8 +180,11 @@ impl NetworkBuiltin {
                 // Existing network scan/traffic/presence/usage exporters must
                 // continue through NetworkService; they already own their CSV.
                 None if matches!(args.first().map(String::as_str),
-                    Some("scan" | "traffic" | "presence" | "usage")) => {
+                    Some("scan" | "traffic" | "presence" | "usage" | "connections")) => {
                     self.service.execute(args)
+                }
+                None if matches!(args.first().map(String::as_str),Some("ss"|"socket"|"sockets")) => {
+                    let mut mapped=args.to_vec(); mapped[0]="connections".into(); self.service.execute(&mapped)
                 }
                 // The switch is global. Older native exporters may return
                 // richer typed CSV, but every other NOTSH subcommand must
@@ -215,7 +218,7 @@ impl NetworkBuiltin {
             "link" | "addr" => self.service.execute(&["interfaces".to_owned()]),
             "route" => self.service.execute(&["routes".to_owned()]),
             "neigh" | "neighbor" => self.service.execute(&["neighbors".to_owned()]),
-            "ss" | "socket" | "sockets" => self.service.execute(&["connections".to_owned()]),
+            "ss" | "socket" | "sockets" => { let mut mapped=vec!["connections".to_owned()]; mapped.extend_from_slice(rest); self.service.execute(&mapped) },
             "resolve" => {
                 let mut mapped = Vec::with_capacity(rest.len() + 1);
                 mapped.push("dns".to_owned());
