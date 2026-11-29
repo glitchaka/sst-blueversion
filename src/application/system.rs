@@ -2799,7 +2799,10 @@ pub(crate) fn process_by_pid(pid:u32,csv:bool)->anyhow::Result<CommandOutput>{
         out.push_str("image,pid,session,session_id,memory_kib,ppid,cpu_percent\n");
         writeln!(out,"{},{},{},{},{},{},{:.1}",escape(&name),pid,escape(&session_name),session_id,memory,parent,process.cpu_usage())?;
     }else{
-        writeln!(out,"PROCESO\nNombre: {name}\nPID: {pid}\nSesión: {session_name}\nID de sesión: {session_id}\nMemoria: {memory} KiB\nPPID: {parent}\nCPU: {:.1}%",process.cpu_usage())?;
+        let name_width=name.chars().count().max(8);
+        let session_width=session_name.chars().count().max(7);
+        writeln!(out,"{:<name_width$}  {:>7}  {:<session_width$}  {:>3}  {:>12}","PROCESO","PID","SESIÓN","SID","MEMORIA KiB")?;
+        writeln!(out,"{name:<name_width$}  {pid:>7}  {session_name:<session_width$}  {session_id:>3}  {memory:>12}")?;
     }
     Ok(CommandOutput::ok(out))
 }
