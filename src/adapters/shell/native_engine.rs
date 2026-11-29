@@ -526,7 +526,8 @@ impl ShellCommandHost for WindowsShellHost {
         }
         // Nwash normally handles --csv before this boundary. Direct host
         // invocations use the same fallback without command-name exceptions.
-        let csv = args.last().is_some_and(|arg| arg == "--csv");
+        let native_csv=matches!(name,"net"|"notsh") && args.first().is_some_and(|v|matches!(v.as_str(),"connections"|"established"));
+        let csv = !native_csv && args.last().is_some_and(|arg| arg == "--csv");
         let effective_args = if csv { &args[..args.len() - 1] } else { args };
         if name == "help" || name == "man" {
             let mut output = self.registry.help(effective_args.first().map(String::as_str));
