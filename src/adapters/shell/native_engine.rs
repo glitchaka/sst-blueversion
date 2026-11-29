@@ -839,6 +839,19 @@ impl ShellCommandHost for WindowsShellHost {
         cwd: &Path,
         stdin: Option<&[u8]>,
     ) -> Result<Option<ExecutionResult>> {
+        // Native snapshot viewer is restricted to foreground terminal calls.
+        if matches!(name,"net"|"notsh") && args.first().is_some_and(|v|matches!(v.as_str(),"connections"|"established"))
+            && stdin.is_none() && crate::adapters::terminal::io::output_sender().is_some()
+        {
+            let service=crate::application::network::NetworkDiagnosticsService::new(
+                std::sync::Arc::new(crate::adapters::windows::WindowsNetworkProbe));
+            let filters=if args[0]=="established" {
+                crate::application::network::established_filters(&args[1..])
+            }else{args[1..].to_vec()};
+            let result=service.connections_live(&filters,&crate::adapters::terminal::CrosstermTerminalFactory,
+                &||self.interrupt.load(Ordering::SeqCst)||self.force_abort.load(Ordering::SeqCst))?;
+            return Ok(Some(ExecutionResult::from_parts(result.stdout,result.stderr,result.status)));
+        }
         // Stream native ICMP only when the window is actually attached.
         // Scripts, pipes, redirections, command substitutions and CLI
         // invocations use the ordinary captured builtin path.
