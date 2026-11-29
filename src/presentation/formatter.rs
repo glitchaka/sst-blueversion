@@ -270,8 +270,9 @@ impl Formatter {
 #[derive(Default)]
 pub struct Document { rows:Vec<(Role,String)> }
 impl Document{
-    pub fn title(&mut self,text:impl Into<String>){self.rows.push((Role::Title,text.into()));}
+    pub fn title(&mut self,text:impl Into<String>){self.line(Role::Title,text); }
     pub fn line(&mut self,role:Role,text:impl Into<String>){self.rows.push((role,text.into()));}
+    #[cfg(test)]
     pub fn field(&mut self,name:&str,value:&str){
         self.line(Role::Value,format!("{name}: {value}"));
     }
@@ -1350,6 +1351,7 @@ mod tests {
 
 // Alternate-screen monitor layouts share the same visual roles.
 use crate::core::ports::TerminalPanel;
+#[cfg(test)]
 pub const ACCENT:&str=HEADING;
 pub const WARN:&str=CAUTION;
 #[allow(dead_code)] // compatibility for legacy monitor adapters
