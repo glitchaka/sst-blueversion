@@ -44,6 +44,22 @@
 | 36 | Resolver la regresión en la ejecución elevada de `sudo`, observada con `sudo hostname` y `sudo domain` en blue.11: recuperar stdout, stderr y estado real en la misma consola, incluyendo aviso de reinicio cuando proceda, cancelación y errores. No confundir elevación local con autenticación de dominio; conservar sintaxis y comportamiento de los comandos existentes. Corregido en fuente el escapado de rutas Windows y la pérdida silenciosa de resultados (ec91e53); pendiente validación autorizada de extremo a extremo y diagnóstico del error 1326 sin atribuirlo automáticamente a AD. |
 | 37 | Restaurar `guide` y `guide TEMA` en blue.11: el alias `keygen` de `sys` colisionaba con la ficha independiente e invalidaba el catálogo entero. Corrección de fuente: prioridad de nombres canónicos, limpieza del alias redundante y de la inyección obsoleta de netcheck; consulta prioritaria del catálogo independiente adm-toolbox, validación del índice remoto y recuperación de la última copia válida o del catálogo local si el remoto es incompatible. Actualizar las fichas al reabrir Guide sin requerir una nueva versión del ejecutable. Conservar todas las fichas válidas, navegación y consulta sin conexión. Pendiente aceptación en Windows bajo autorización. |
 
+## Cobertura de herramientas de administración Windows — 29 de noviembre
+
+No se considera implementada una herramienta por ejecutar net.exe, netsh.exe, schtasks.exe, nslookup.exe, resmon.exe, perfmon.exe, CMD o PowerShell. La cobertura se evalúa por la operación efectiva, su salida en el formatter común, los errores y el alcance de los datos. No ejecutar pruebas sin autorización.
+
+| Herramienta de referencia | Interfaz SST | Estado y criterio pendiente |
+|---|---|---|
+| netstat -ano / ESTABLISHED | net connections --established | Filtro TCP, IPv4/IPv6, PID, proceso, CSV/JSON sin límite artificial, aplicado en fuente; pendiente compilación y validación. |
+| net user | sys users [USUARIO] [--domain] | Sustituido net.exe por NetUserEnum / NetUserGetInfo y consulta de grupos; preservar SAM frente a AD y perfiles, exportación y errores; pendiente compilación y validación. |
+| net localgroup | sys groups [GRUPO] | NetLocalGroupEnum/GetMembers; consulta de miembros directos y CSV/JSON, aplicado en fuente; pendiente compilación y validación. |
+| schtasks /query | sys tasks [NOMBRE] | Sustituir wrapper por Task Scheduler 2.0 COM, recorrer carpetas, estados, última y próxima ejecución, resultado, usuario, acción y XML. Compartir implementación de consulta con task list/show. |
+| nslookup | notsh dns HOST [--type TIPO] [--server IP] | Ampliar resolución actual a consulta DNS real (A, AAAA, PTR, CNAME, MX, TXT, SRV, NS, SOA), servidor explícito, TTL y errores DNS; no confundir resolución del sistema con consulta a un servidor. |
+| netsh int ip reset | notsh interface ip reset (propuesto) | Restablecimiento real de TCP/IP, no solo flush DNS, renovación DHCP o deshabilitar adaptador. Investigar mecanismos nativos soportados; diagnóstico previo, respaldo de configuración, elevación explícita, resultado por operación y reinicio cuando proceda. No borrar claves a ciegas ni ejecutar reset durante desarrollo. |
+| resmon | sys resources (propuesto) | Monitor real CPU/RAM/disco/red por proceso, PID, tasas de E/S, puertos, filtros e inspección. Reutilizar sys top, ETW y sus fuentes, sin duplicar implementación. |
+| perfmon | sys perf (propuesto) | Contadores nativos PDH, enumeración de objetos/instancias, muestras temporales, selección, unidades y CSV. No sustituir por una única captura de CPU. |
+| Prefetch | sys prefetch [NOMBRE] | Inventario .pf en fuente, tamaño y fecha de modificación, solo lectura. Pendiente parser PF/MAM de versiones soportadas, contador de ejecuciones, fechas internas y referencias. No identificar modificación de archivo con ejecución. |
+
 ## Matriz funcional del catálogo
 
 Los usos son criterios de aceptación, no afirmaciones de que todos estén implementados. Los componentes que requieren una acción, una métrica o una relación no se simulan en producción.
