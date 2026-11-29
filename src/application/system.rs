@@ -370,7 +370,7 @@ fn system_help() -> CommandOutput {
          uso: sys SUBCOMANDO [opciones]\n\n\
          Información:\n\
            sys info                     equipo, sesión, CPU, RAM, discos y cuentas locales\n\
-           sys processes [NOMBRE]       buscar o listar procesos por CPU/RAM\n\
+           sys processes [PID|NOMBRE]   buscar o listar procesos por CPU/RAM\n\
            sys top [NOMBRE]             monitor TUI filtrable por CPU/RAM; Enter: detalle\n\
            sys disks                    discos y uso\n\
            sys memory                   memoria y swap\n\
@@ -2679,11 +2679,11 @@ fn sort_process_pids(system: &System, rows: &mut [Pid], sort_cpu: bool) {
     });
 }
 
-fn processes(args: &[String]) -> anyhow::Result<CommandOutput> {
+pub(crate) fn processes(args: &[String]) -> anyhow::Result<CommandOutput> {
     if args.iter().any(|arg| matches!(arg.as_str(), "-h" | "--help")) {
         return Ok(CommandOutput::ok(
-            "sys processes [NOMBRE | --find NOMBRE] [--sort cpu|ram] [--top N] [--tree] [--csv]\n\
-             Ejemplo: sys processes outlook | sys ps --find olk | sys ps --sort ram\n",
+            "sys processes [PID | NOMBRE | --pid PID | --find NOMBRE] [--sort cpu|ram] [--top N | --all] [--tree] [--csv]\n\
+             Ejemplo: ps 12996 | sys processes outlook | sys ps --find olk | sys ps --sort ram\n",
         ));
     }
     let mut limit = 50usize;
@@ -2691,17 +2691,25 @@ fn processes(args: &[String]) -> anyhow::Result<CommandOutput> {
     let mut tree = false;
     let mut csv = false;
     let mut filter: Option<&str> = None;
+    let mut exact_pid: Option<u32> = None;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
             "--csv" => csv = true,
             "--tree" => tree = true,
+            "--all" => limit = usize::MAX,
+            "--pid" => {
+                i += 1;
+                let pid=args.get(i).and_then(|v|v.parse::<u32>().ok()).ok_or_else(||anyhow::anyhow!("sys processes: --pid requiere un PID numérico"))?;
+                anyhow::ensure!(exact_pid.is_none() && filter.is_none(),"sys processes: filtro duplicado");
+                exact_pid=Some(pid);
+            }
             "--find" => {
                 i += 1;
                 let query = args.get(i).map(String::as_str)
                     .filter(|value| !value.starts_with('-') && !value.trim().is_empty())
                     .ok_or_else(|| anyhow::anyhow!("sys processes: --find requiere un nombre"))?;
-                anyhow::ensure!(filter.is_none(), "sys processes: filtro duplicado");
+                anyhow::ensure!(filter.is_none() && exact_pid.is_none(), "sys processes: filtro duplicado");
                 filter = Some(query);
             }
             "--sort" => {
@@ -2721,13 +2729,16 @@ fn processes(args: &[String]) -> anyhow::Result<CommandOutput> {
                     "sys processes: --top debe estar entre 1 y 1000");
             }
             name if !name.starts_with('-') => {
-                anyhow::ensure!(filter.is_none(), "sys processes: filtro duplicado");
-                filter = Some(name);
+                anyhow::ensure!(filter.is_none() && exact_pid.is_none(), "sys processes: filtro duplicado");
+                if name.bytes().all(|b|b.is_ascii_digit()) && !name.is_empty(){
+                    exact_pid=Some(name.parse::<u32>().map_err(|_|anyhow::anyhow!("sys processes: PID fuera de rango"))?);
+                }else{filter=Some(name);}
             }
             other => anyhow::bail!("sys processes: opción desconocida: {other}"),
         }
         i += 1;
     }
+    if let Some(pid)=exact_pid { return process_by_pid(pid,csv); }
     let system = sampled_processes();
     let mut rows = if tree {
         process_tree_rows(&system, sort_cpu)
@@ -2769,6 +2780,49 @@ fn processes(args: &[String]) -> anyhow::Result<CommandOutput> {
     }
     Ok(CommandOutput::ok(out))
 }
+
+/// Exact PID lookup: never includes similarly named processes or descendants.
+pub(crate) fn process_by_pid(pid:u32,csv:bool)->anyhow::Result<CommandOutput>{
+    let system=sampled_processes();
+    let Some(process)=system.process(Pid::from_u32(pid)) else{
+        return Ok(CommandOutput::error(format!("No existe un proceso visible con PID {pid}."),1));
+    };
+    let (session_id,session_name)=process_session(pid);
+    let session_id=session_id.map(|v|v.to_string()).unwrap_or_else(||"-".into());
+    let session_name=session_name.unwrap_or_else(||"No disponible".into());
+    let name=process.name().to_string_lossy();
+    let parent=process.parent().map(|v|v.as_u32().to_string()).unwrap_or_else(||"-".into());
+    let memory=process.memory()/1024;
+    let mut out=String::new();
+    if csv{
+        use crate::support::csv::escape;
+        out.push_str("image,pid,session,session_id,memory_kib,ppid,cpu_percent\n");
+        writeln!(out,"{},{},{},{},{},{},{:.1}",escape(&name),pid,escape(&session_name),session_id,memory,parent,process.cpu_usage())?;
+    }else{
+        writeln!(out,"PROCESO\nNombre: {name}\nPID: {pid}\nSesión: {session_name}\nID de sesión: {session_id}\nMemoria: {memory} KiB\nPPID: {parent}\nCPU: {:.1}%",process.cpu_usage())?;
+    }
+    Ok(CommandOutput::ok(out))
+}
+
+#[cfg(windows)]
+fn process_session(pid:u32)->(Option<u32>,Option<String>){
+    use windows_sys::Win32::System::RemoteDesktop::{ProcessIdToSessionId,WTSQuerySessionInformationW,WTSWinStationName,WTSFreeMemory};
+    let mut id=0u32;
+    if unsafe{ProcessIdToSessionId(pid,&mut id)}==0{return (None,None);}
+    let mut buffer=std::ptr::null_mut::<u16>();
+    let mut bytes=0u32;
+    let success=unsafe{WTSQuerySessionInformationW(std::ptr::null_mut(),id,WTSWinStationName,&mut buffer,&mut bytes)};
+    let name=if success!=0&&!buffer.is_null()&&bytes>=2{
+        let data=unsafe{std::slice::from_raw_parts(buffer,(bytes/2) as usize)};
+        let len=data.iter().position(|&c|c==0).unwrap_or(data.len());
+        (len>0).then(||String::from_utf16_lossy(&data[..len]))
+    }else{None};
+    if !buffer.is_null(){unsafe{WTSFreeMemory(buffer.cast());}}
+    (Some(id),name)
+}
+
+#[cfg(not(windows))]
+fn process_session(_pid:u32)->(Option<u32>,Option<String>){(None,None)}
 
 fn process_tree_rows(system: &System, sort_cpu: bool) -> Vec<(Pid, String)> {
     let existing = system.processes().keys().copied().collect::<HashSet<_>>();
