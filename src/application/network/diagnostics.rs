@@ -52,12 +52,62 @@ impl NetworkDiagnosticsService {
         Ok(CommandOutput::ok(self.probe.wlan_interfaces()?))
     }
 
-    pub fn connections(&self) -> Result<CommandOutput> {
-        let mut output = String::from("PROTO LOCAL                         REMOTE                        STATE          PID\n");
-        for row in self.probe.connections()? {
-            output.push_str(&format!("{:<5} {:<29} {:<29} {:<14} {}\n", row.protocol, row.local, row.remote, row.state, row.pid));
+    pub fn connections(&self, args: &[String]) -> Result<CommandOutput> {
+        let usage="net connections [--established|--state ESTADO] [--tcp|--udp] [--pid PID] [--process NOMBRE] [--csv|--json]";
+        let mut state:Option<String>=None;
+        let mut protocol:Option<&str>=None;
+        let mut pid:Option<u32>=None;
+        let mut process:Option<String>=None;
+        let (mut csv,mut json)=(false,false);
+        let mut iter=args.iter();
+        while let Some(arg)=iter.next(){
+            match arg.as_str(){
+                "-h"|"--help"=>return Ok(CommandOutput::ok(format!("{usage}\n"))),
+                "--established" if state.is_none()=>state=Some("ESTABLISHED".into()),
+                "--state" if state.is_none()=>match iter.next(){
+                    Some(v) if !v.is_empty()&&!v.starts_with('-')=>state=Some(v.to_ascii_uppercase()),
+                    _=>return Ok(CommandOutput::error(usage,2)),
+                },
+                "--tcp"|"--udp" if protocol.is_none()=>protocol=Some(if arg=="--tcp"{"TCP"}else{"UDP"}),
+                "--pid" if pid.is_none()=>match iter.next().and_then(|v|v.parse::<u32>().ok()){
+                    Some(v)=>pid=Some(v),None=>return Ok(CommandOutput::error(usage,2)),
+                },
+                "--process" if process.is_none()=>match iter.next(){
+                    Some(v) if !v.is_empty()&&!v.starts_with('-')=>process=Some(v.to_lowercase()),
+                    _=>return Ok(CommandOutput::error(usage,2)),
+                },
+                "--csv" if !csv&&!json=>csv=true,
+                "--json" if !json&&!csv=>json=true,
+                _=>return Ok(CommandOutput::error(usage,2)),
+            }
         }
-        Ok(CommandOutput::ok(output))
+        if state.as_ref().is_some_and(|v|!matches!(v.as_str(),"CLOSED"|"LISTENING"|"SYN_SENT"|"SYN_RECEIVED"|"ESTABLISHED"|"FIN_WAIT_1"|"FIN_WAIT_2"|"CLOSE_WAIT"|"CLOSING"|"LAST_ACK"|"TIME_WAIT"|"DELETE_TCB"|"UNKNOWN"|"FIN_WAIT1"|"FIN_WAIT2")){
+            return Ok(CommandOutput::error("net connections: estado TCP desconocido; consulta --help",2));
+        }
+        let mut rows=self.probe.connections()?;
+        rows.retain(|r|state.as_ref().is_none_or(|s|r.state.eq_ignore_ascii_case(s))
+            && protocol.is_none_or(|p|r.protocol.eq_ignore_ascii_case(p))
+            && pid.is_none_or(|p|r.pid==p));
+        let system=sysinfo::System::new_all();
+        for row in &mut rows {
+            row.process=system.process(sysinfo::Pid::from_u32(row.pid))
+                .map(|p|p.name().to_string_lossy().into_owned()).unwrap_or_else(||"-".into());
+        }
+        rows.retain(|r|process.as_ref().is_none_or(|p|r.process.to_lowercase().contains(p)));
+        rows.sort_by(|a,b|a.pid.cmp(&b.pid).then(a.local.cmp(&b.local)).then(a.remote.cmp(&b.remote)));
+        if json{return Ok(CommandOutput::ok(format!("{}\n",serde_json::to_string_pretty(&rows)?)));}
+        if csv{
+            use crate::support::csv::escape;
+            let mut out=String::from("protocol,local,remote,state,pid,process\n");
+            for r in rows{out.push_str(&format!("{},{},{},{},{},{}\n",escape(&r.protocol),escape(&r.local),escape(&r.remote),escape(&r.state),r.pid,escape(&r.process)));}
+            return Ok(CommandOutput::ok(out));
+        }
+        let mut out=String::from("PROTO  LOCAL                          REMOTE                         STATE           PID       PROCESS\n");
+        if rows.is_empty(){out.push_str("Sin conexiones que coincidan con los filtros.\n");}
+        for r in rows{
+            out.push_str(&format!("{:<5}  {:<29}  {:<29}  {:<14}  {:<8}  {}\n",r.protocol,r.local,r.remote,r.state,r.pid,r.process));
+        }
+        Ok(CommandOutput::ok(out))
     }
 
     pub fn routes(&self) -> Result<CommandOutput> {
