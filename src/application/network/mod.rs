@@ -52,7 +52,15 @@ impl NetworkService {
             "connections" => self.diagnostics.connections(&args[1..]),
             "established" => {
                 let mut filters=vec!["--established".into(),"--remote".into()];
-                filters.extend_from_slice(&args[1..]);
+                let rest=&args[1..];
+                if let Some(target)=rest.first().filter(|v|!v.starts_with('-')){
+                    if target.bytes().all(|b|b.is_ascii_digit()){
+                        filters.push("--pid".into());
+                    }else{
+                        filters.push("--process".into());
+                    }
+                }
+                filters.extend_from_slice(rest);
                 self.diagnostics.connections(&filters)
             },
             "routes" => self.diagnostics.routes(),
@@ -94,7 +102,7 @@ impl NetworkService {
             Some("dns") => "net dns — resolución DNS\nuso: net dns HOST|IP\n",
             Some("trace") | Some("traceroute") => "net trace — trazado ICMP\nuso: net trace HOST\nalias: net traceroute HOST\n",
             Some("interfaces") => "net interfaces — muestra interfaces de red locales\nuso: net interfaces\n",
-            Some("established") => "net established — destinos TCP establecidos y programa propietario\nuso: net established [--pid PID] [--process NOMBRE] [--page N|--all] [--csv|--json]\n",
+            Some("established") => "net established — destinos TCP establecidos y programa propietario\nuso: net established [PID|PROGRAMA] [--page N|--all] [--csv|--json]\n",
             Some("connections") => "net connections — muestra conexiones TCP/UDP y PID propietario\nuso: net connections [--established|--state ESTADO] [--tcp|--udp] [--pid PID] [--process NOMBRE] [--remote] [--page N|--all] [--csv|--json]\n",
             Some("routes") => "net routes — muestra la tabla de rutas\nuso: net routes\n",
             Some("neighbors") | Some("arp") => "net neighbors — muestra vecinos IP/MAC\nuso: net neighbors\nalias: net arp\n",
