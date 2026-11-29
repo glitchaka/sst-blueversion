@@ -1,1 +1,1 @@
-Compile after correcting Slint property scope and subtraction syntax (8a4303b). No tests or publication.
+Compile current native account, group, socket and Prefetch inventory sources, with formatter dead-code fixes. No tests, launch, release or update-channel activation.
