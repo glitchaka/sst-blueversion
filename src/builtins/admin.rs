@@ -136,7 +136,8 @@ impl NetworkBuiltin {
            notsh wlan show profiles        perfiles inalámbricos\n\
            notsh interface ipv4 show interfaces   interfaces IPv4\n\
            notsh routes                    tabla de rutas\n\
-           notsh connections [--established] conexiones TCP/UDP, estado, PID y proceso\n\
+           notsh connections               conexiones TCP/UDP, estado, PID y proceso\n\
+           notsh established               destinos TCP establecidos y programa\n\
            notsh neighbors                 vecinos IP/MAC\n\
            notsh dns HOST|IP               resolución directa/inversa\n\
            notsh ping HOST [-c N]          eco ICMP\n\
@@ -180,7 +181,7 @@ impl NetworkBuiltin {
                 // Existing network scan/traffic/presence/usage exporters must
                 // continue through NetworkService; they already own their CSV.
                 None if matches!(args.first().map(String::as_str),
-                    Some("scan" | "traffic" | "presence" | "usage" | "connections")) => {
+                    Some("scan" | "traffic" | "presence" | "usage" | "connections" | "established")) => {
                     self.service.execute(args)
                 }
                 None if matches!(args.first().map(String::as_str),Some("ss"|"socket"|"sockets")) => {
