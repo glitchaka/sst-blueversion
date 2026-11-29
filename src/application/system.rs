@@ -520,39 +520,125 @@ fn services_native(args: &[String]) -> anyhow::Result<CommandOutput> {
 }
 
 fn users(args: &[String]) -> anyhow::Result<CommandOutput> {
-    if args.iter().any(|arg| matches!(arg.as_str(), "-h" | "--help")) {
-        return Ok(CommandOutput::ok(
-            "sys users — cuentas y perfiles (objetos distintos)\n\
-             sys users                 cuentas locales en SAM (net user)\n\
-             sys users NOMBRE          detalles de una cuenta local\n\
-             sys users --domain        cuentas del dominio\n\
-             sys users --profiles      carpetas de perfiles en Windows (no equivale a cuentas)\n",
-        ));
-    }
-
-    if options::has(args, "--profiles") {
-        if args.len() != 1 {
-            return Ok(CommandOutput::error(
-                "sys users --profiles no acepta nombres ni --domain", 2,
-            ));
+    let usage="sys users [USUARIO] [--domain] [--csv|--json]\nsys users --profiles";
+    if args.iter().any(|a|matches!(a.as_str(),"-h"|"--help")){return Ok(CommandOutput::ok(format!("{usage}\nConsulta cuentas SAM o AD, no carpetas de perfiles.\n")));}
+    if args==["--profiles"]{return user_profile_directories();}
+    let(mut name,mut domain,mut csv,mut json)=(None,false,false,false);
+    for arg in args {
+        match arg.as_str(){
+            "--domain" if !domain=>domain=true,
+            "--csv" if !csv&&!json=>csv=true,
+            "--json" if !json&&!csv=>json=true,
+            v if name.is_none()&&!v.is_empty()&&!v.starts_with(['-','/'])&&!v.contains('\0')=>name=Some(v),
+            _=>return Ok(CommandOutput::error(usage,2)),
         }
-        return user_profile_directories();
     }
-    if args.iter().any(|arg| arg.starts_with('-') && arg != "--domain") ||
-        args.iter().filter(|arg| !arg.starts_with('-')).count() > 1
+    #[cfg(windows)]
     {
-        return Ok(CommandOutput::error("sys users: argumentos incorrectos", 2));
+        use windows_sys::Win32::NetworkManagement::NetManagement::{
+            NetApiBufferFree,NetGetDCName,NetUserEnum,NetUserGetInfo,NetUserGetLocalGroups,NetUserGetGroups,
+            USER_INFO_1,USER_INFO_2,LOCALGROUP_USERS_INFO_0,GROUP_USERS_INFO_0,
+            FILTER_NORMAL_ACCOUNT,UF_ACCOUNTDISABLE,UF_LOCKOUT,UF_DONT_EXPIRE_PASSWD,UF_PASSWD_NOTREQD,UF_PASSWORD_EXPIRED,
+        };
+        use std::ptr::{null,null_mut};
+        struct Buffer(*mut u8);
+        impl Drop for Buffer{
+            fn drop(&mut self){if !self.0.is_null(){unsafe{NetApiBufferFree(self.0.cast());}}}
+        }
+        fn wide(p:*const u16)->String{
+            if p.is_null(){return String::new();}
+            unsafe{let mut len=0;while *p.add(len)!=0{len+=1;}String::from_utf16_lossy(std::slice::from_raw_parts(p,len))}
+        }
+        fn error(status:u32)->CommandOutput{
+            CommandOutput::error(format!("sys users: Windows devolvió {status}: {}",std::io::Error::from_raw_os_error(status as i32)),1)
+        }
+        fn time(value:u32)->Option<String>{
+            if value==0||value==u32::MAX{return None;}
+            chrono::DateTime::from_timestamp(i64::from(value),0).map(|v|v.to_rfc3339())
+        }
+        #[derive(serde::Serialize)]
+        struct Account {user:String,enabled:bool,locked:bool,comment:String}
+        let mut dc=Buffer(null_mut());
+        if domain{
+            let status=unsafe{NetGetDCName(null(),null(),&mut dc.0)};
+            if status!=0{return Ok(error(status));}
+            if dc.0.is_null(){return Ok(CommandOutput::error("sys users: no se encontró un controlador de dominio",1));}
+        }
+        let server=dc.0.cast::<u16>() as *const u16;
+        let scope=if domain{wide(server)}else{"SAM local".into()};
+        let mut out=String::new();
+        if let Some(name)=name {
+            let username=name.encode_utf16().chain(Some(0)).collect::<Vec<_>>();
+            let mut buf=Buffer(null_mut());
+            let status=unsafe{NetUserGetInfo(server,username.as_ptr(),2,&mut buf.0)};
+            if status!=0{return Ok(error(status));}
+            if buf.0.is_null(){return Ok(CommandOutput::error("sys users: respuesta incompleta",1));}
+            let row=unsafe{&*buf.0.cast::<USER_INFO_2>()};
+            let mut memberships=Vec::new();
+            let mut group_buf=Buffer(null_mut());
+            let(mut read,mut total)=(0,0);
+            let group_status=unsafe{
+                if domain{NetUserGetGroups(server,username.as_ptr(),0,&mut group_buf.0,u32::MAX,&mut read,&mut total)}
+                else{NetUserGetLocalGroups(server,username.as_ptr(),0,1,&mut group_buf.0,u32::MAX,&mut read,&mut total)}
+            };
+            if matches!(group_status,0|234)&&!group_buf.0.is_null(){
+                for i in 0..read as usize{
+                    unsafe{memberships.push(if domain{wide((*group_buf.0.cast::<GROUP_USERS_INFO_0>().add(i)).grui0_name)}else{wide((*group_buf.0.cast::<LOCALGROUP_USERS_INFO_0>().add(i)).lgrui0_name)});}
+                }
+            }
+            let group_note=if group_status==0{"Completa".to_owned()}else{format!("Incompleta o no disponible ({group_status})")};
+            let values=serde_json::json!({
+                "scope":scope,"user":wide(row.usri2_name),"full_name":wide(row.usri2_full_name),
+                "enabled":row.usri2_flags&UF_ACCOUNTDISABLE==0,"locked":row.usri2_flags&UF_LOCKOUT!=0,
+                "comment":wide(row.usri2_comment),"home_directory":wide(row.usri2_home_dir),
+                "script":wide(row.usri2_script_path),"last_logon_utc":time(row.usri2_last_logon),
+                "account_expires_utc":time(row.usri2_acct_expires),"password_age_seconds":row.usri2_password_age,
+                "password_never_expires":row.usri2_flags&UF_DONT_EXPIRE_PASSWD!=0,
+                "password_required":row.usri2_flags&UF_PASSWD_NOTREQD==0,
+                "password_expired":row.usri2_flags&UF_PASSWORD_EXPIRED!=0,
+                "groups":memberships,"groups_status":group_note,
+            });
+            if json{return Ok(CommandOutput::ok(format!("{}\n",serde_json::to_string_pretty(&values)?)));}
+            if !csv{out.push_str("CUENTA DE USUARIO\n\n");}else{out.push_str("field,value\n");}
+            if let Some(fields)=values.as_object(){
+                for (key,value) in fields{
+                    let value=if let Some(v)=value.as_str(){v.to_owned()}else if value.is_null(){"No informado / sin vencimiento según el campo".into()}else if let Some(v)=value.as_array(){v.iter().filter_map(|v|v.as_str()).collect::<Vec<_>>().join(", ")}else{value.to_string()};
+                    if csv{writeln!(out,"{},{}",crate::support::csv::escape(key),crate::support::csv::escape(&value))?;}
+                    else{writeln!(out,"{key}: {value}")?;}
+                }
+            }
+        }else{
+            let mut rows=Vec::new();
+            let mut resume=0u32;
+            loop{
+                let mut buf=Buffer(null_mut());
+                let(mut read,mut total)=(0,0);
+                let status=unsafe{NetUserEnum(server,1,FILTER_NORMAL_ACCOUNT,&mut buf.0,u32::MAX,&mut read,&mut total,&mut resume)};
+                if !matches!(status,0|234){return Ok(error(status));}
+                if read>0&&buf.0.is_null(){return Ok(CommandOutput::error("sys users: respuesta incompleta",1));}
+                for i in 0..read as usize{
+                    let row=unsafe{&*buf.0.cast::<USER_INFO_1>().add(i)};
+                    rows.push(Account{user:wide(row.usri1_name),enabled:row.usri1_flags&UF_ACCOUNTDISABLE==0,locked:row.usri1_flags&UF_LOCKOUT!=0,comment:wide(row.usri1_comment)});
+                }
+                if status==0{break;}
+                if read==0{return Ok(CommandOutput::error("sys users: enumeración incompleta",1));}
+            }
+            rows.sort_by_key(|r|r.user.to_lowercase());
+            if json{return Ok(CommandOutput::ok(format!("{}\n",serde_json::to_string_pretty(&serde_json::json!({"scope":scope,"accounts":rows}))?)));}
+            if csv{
+                out.push_str("user,enabled,locked,comment\n");
+                for r in rows{writeln!(out,"{},{},{},{}",crate::support::csv::escape(&r.user),r.enabled,r.locked,crate::support::csv::escape(&r.comment))?;}
+            }else{
+                writeln!(out,"CUENTAS DE USUARIO\nOrigen: {scope}\nCuentas: {}\n",rows.len())?;
+                let width=rows.iter().map(|r|r.user.chars().count()).max().unwrap_or(7).max(7);
+                writeln!(out,"{:<width$}  {:<14}  {:<11}  COMENTARIO","USUARIO","ESTADO","BLOQUEADA")?;
+                for r in rows{writeln!(out,"{:<width$}  {:<14}  {:<11}  {}",r.user,if r.enabled{"Habilitada"}else{"Deshabilitada"},if r.locked{"Sí"}else{"No"},r.comment.replace(['\r','\n']," "))?;}
+            }
+        }
+        Ok(CommandOutput::ok(out))
     }
-    let mut native = vec!["user".to_owned()];
-    if let Some(name) = args.first().filter(|arg| !arg.starts_with('-')) {
-        native.push(name.clone());
-    }
-    if options::has(args, "--domain") {
-        native.push("/domain".to_owned());
-    }
-    // net user reports SAM/AD account objects. Do not equate its output with
-    // on-disk C:\\Users profile folders, which may be orphaned or relocated.
-    run_windows_tool("net.exe", &native)
+    #[cfg(not(windows))]
+    {let _=(name,domain,csv,json);Ok(CommandOutput::error("sys users requiere Windows",1))}
 }
 
 fn groups(args:&[String])->anyhow::Result<CommandOutput>{
