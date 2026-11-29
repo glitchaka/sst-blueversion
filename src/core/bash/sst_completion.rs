@@ -1,7 +1,7 @@
 //! Shared, local completion grammar for SST functional commands.
 //! No network requests, privileged queries, or secret completion on Tab.
 const ROUTES: &[(&str, &str)] = &[
-    ("sys", "info processes top perf disks memory sensors hostname whoami uname uptime services startup inspect why diff suspicious safe persistence suspend resume kill users groups prefetch printers printer drivers events registry tasks domain autologon fetch keygen help"),
+    ("sys", "info processes top perf resources disks memory sensors hostname whoami uname uptime services startup inspect why diff suspicious safe persistence suspend resume kill users groups prefetch printers printer drivers events registry tasks domain autologon fetch keygen help"),
     ("sys perf", "objects counters sample help"), ("sys domain", "status join leave help"), ("sys autologon", "enable disable --help"),
     ("sys safe", "list remove"), ("sys registry", "query"),
     ("notsh", "interfaces lan wlan interface show ipv4 ipv6 winhttp winsock advfirewall http routes connections established neighbors dns ping trace ports test conflicts scan monitor presence identify traffic usage provider help"),
@@ -36,12 +36,12 @@ const ROUTES: &[(&str, &str)] = &[
     ("guide", "search"), ("unban", "--help"), ("triage", "help --find --history --deep --memory --ram --scan --refresh --status --thermal --csv --json --help"),
 ];
 const OPTIONS: &[(&str, &str)] = &[
-    ("sys perf sample", "--english --count --interval --csv --json"), ("sys uname", "-a"), ("sys services", "--running --stopped --impact"), ("sys users", "--domain --profiles --csv --json"),
+    ("sys resources", "--pid --find --watch --interval --csv --json"), ("sys perf sample", "--english --count --interval --csv --json"), ("sys uname", "-a"), ("sys services", "--running --stopped --impact"), ("sys users", "--domain --profiles --csv --json"),
     ("sys printers", "--default"), ("sys printer", "--ip"), ("sys drivers", "--verbose --signed --pnp --devices --csv"),
     ("sys inspect", "--deep --broker --start-time"), ("sys kill", "--tree -t --broker --start-time"),
     ("sys suspend", "--start-time"), ("sys resume", "--start-time"),
     ("sys events", "--log --count --query --format --logs --publishers"),
-    ("sys registry", "--value --default --recursive --find --keys --data"), ("sys tasks", "--verbose --csv --xml"),
+    ("sys registry", "--value --default --recursive --find --keys --data"), ("sys tasks", "--verbose --csv --json --xml"),
     ("sys domain join", "-d --domain -u --user -ou --ou -p --password"), ("sys domain leave", "-u --user -p --password"),
     ("sys autologon", "-u --user -d --domain -p --password"), ("autologon", "-u --user -d --domain -p --password"),
     ("sys fetch", "--small --full --plain --stdout --help"), ("notsh dns", "--type --server --csv --json"), ("notsh ping", "-c"), ("notsh conflicts", "--seconds -s --json"),
@@ -56,7 +56,7 @@ const OPTIONS: &[(&str, &str)] = &[
     ("ps", "--pid --find --sort --top --tree --csv"),
     ("notsh connections", "--established --state --tcp --udp --pid --process --remote --all --csv --json"),
     ("sys groups", "--csv --json"),
-    ("sys prefetch", "--csv --json"),
+    ("sys prefetch", "--detail --csv --json"),
     ("notsh traffic", "--watch -w --top --pid --process --background --high-usage --unsigned --connections --json --csv"),
     ("notsh usage", "--watch -w --top --device --mac --json --csv"),
     ("notsh provider add", "--host --type --user-env --secret-env --community-env"), ("notsh provider list", "--json"),

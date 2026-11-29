@@ -10,7 +10,7 @@ use ferrisetw::{
     EventRecord, SchemaLocator,
     parser::Parser,
     provider::Provider,
-    trace::{TraceTrait, UserTrace, stop_trace_by_name},
+    trace::{TraceTrait, UserTrace},
 };
 
 use crate::core::{
@@ -19,7 +19,7 @@ use crate::core::{
 };
 
 const NETWORK_PROVIDER: &str = "7dd42a49-5329-4832-8dfd-43d979153a88";
-const TRACE_NAME: &str = "SST-Traffic";
+static TRACE_ID: std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(0);
 
 pub struct EtwTrafficMonitorFactory;
 
@@ -58,10 +58,9 @@ impl EtwTrafficMonitor {
             })
             .build();
 
-        let _ = stop_trace_by_name(TRACE_NAME);
-
+        let trace_name=format!("SST-Traffic-{}-{}",std::process::id(),TRACE_ID.fetch_add(1,std::sync::atomic::Ordering::Relaxed));
         let (trace, trace_handle) = UserTrace::new()
-            .named(TRACE_NAME.to_owned())
+            .named(trace_name)
             .enable(provider)
             .start()
             .map_err(|error| anyhow!("no se pudo iniciar ETW: {error:?}"))?;

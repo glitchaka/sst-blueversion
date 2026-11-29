@@ -16,3 +16,5 @@ pub(crate) mod task_scheduler;
 pub(crate) mod prefetch;
 
 pub(crate) mod performance;
+
+pub(crate) mod resources;

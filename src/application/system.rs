@@ -67,6 +67,7 @@ impl SystemService {
             "info" => info(),
             "processes" | "ps" => processes(&args[1..]),
             "top" => self.top(&args[1..]),
+            "resources" => self.resources(&args[1..]),
             "perf" => crate::application::performance::query(&args[1..]),
             "disks" | "df" => disks(),
             "memory" | "free" => memory(),
@@ -194,6 +195,13 @@ impl SystemService {
         keygen_sdl(music)
     }
 
+    fn resources(&self,args:&[String])->anyhow::Result<CommandOutput>{
+        use crate::application::resources::{Options,USAGE};
+        if args.iter().any(|a|matches!(a.as_str(),"-h"|"--help")){return Ok(CommandOutput::ok(USAGE));}
+        let opts=match Options::parse(args){Ok(o)=>o,Err(e)=>return Ok(CommandOutput::error(format!("{e}\n{USAGE}"),2))};
+        if !opts.watch { return crate::application::resources::capture(&opts); }
+        self.top_view(opts.filter.as_deref(),true)
+    }
     fn top(&self, args: &[String]) -> anyhow::Result<CommandOutput> {
         if args.iter().any(|arg| matches!(arg.as_str(), "--help" | "-h")) {
             return Ok(CommandOutput::ok(
@@ -208,8 +216,13 @@ impl SystemService {
             [flag, name] if flag == "--find" && !name.starts_with('-') && !name.trim().is_empty() => Some(name.as_str()),
             _ => return Ok(CommandOutput::error("sys top: uso: sys top [NOMBRE | --find NOMBRE]", 2)),
         };
+        self.top_view(filter,false)
+    }
+    fn top_view(&self,filter:Option<&str>,resource_mode:bool)->anyhow::Result<CommandOutput>{
+        use crate::application::resources::{Sampler,Rate};
         let mut terminal = self.terminal.alternate_screen()?;
         let mut sort_cpu = true;
+        let mut sort_io=0u8;
         let mut tree = false;
         use crate::presentation::formatter::{ExpandableFields, Metric, Role, MonitorRecord, monitor_summary, monitor_row, monitor_table, SURFACE, SURFACE_ALT, SURFACE_HEAD};
         let interval = Duration::from_millis(900);
@@ -220,7 +233,8 @@ impl SystemService {
         // Two samples initialize meaningful CPU utilization, and then the same
         // sampler is refreshed after each 900-ms frame.
         let mut system = sampled_processes();
-
+        let mut sampler=resource_mode.then(||Sampler::new(&system));
+        if let Some(s)=sampler.as_mut(){std::thread::sleep(interval);system.refresh_all();s.refresh(&system);}
         let mut sample_at = std::time::Instant::now();
         terminal.write("\x1b[?9h")?;
         loop {
@@ -232,7 +246,12 @@ impl SystemService {
                 pids.into_iter().map(|pid| (pid, String::new())).collect::<Vec<_>>()
             };
             if let Some(query) = filter {
-                rows.retain(|(pid, _)| process_matches_filter(&system, *pid, query));
+                rows.retain(|(pid, _)| if resource_mode{crate::application::resources::matches(&system,*pid,query)}else{process_matches_filter(&system,*pid,query)});
+            }
+            if sort_io!=0 {
+                if let Some(s)=sampler.as_ref(){
+                    rows.sort_by_key(|(pid,_)|std::cmp::Reverse(s.rate(*pid).map(|r|if sort_io==1{r.disk_total()}else{r.net_total()}).unwrap_or(0)));
+                }
             }
             let (columns, height) = terminal.size()?;
             // Leave a column free to prevent the terminal's automatic wrap.
@@ -253,6 +272,12 @@ impl SystemService {
                 detail.field("RAM",format!("{:.1} MiB",process.memory() as f64/1024.0/1024.0),Role::Value);
                 detail.field("TIEMPO",format!("{} s",process.run_time()),Role::Value);
                 detail.field("PROCESO",process.name().to_string_lossy().into_owned(),Role::Value);
+                if let Some(s)=sampler.as_ref(){
+                    let r=s.rate(process.pid()).cloned().unwrap_or_default();
+                    detail.field("DISCO L / E",format!("{} / {} B/s",Rate::display(r.read),Rate::display(r.write)),Role::Value);
+                    detail.field("RED RX / TX",format!("{} / {} B/s",Rate::display(r.rx),Rate::display(r.tx)),Role::Value);
+                    detail.field("CONEXIONES",s.port_summary(process.pid()),Role::Value);
+                }
             }
             let detail_available = height >= 10;
             let body_rows = detail.body_rows(width);
@@ -261,8 +286,9 @@ impl SystemService {
             let detail_rows = if expanded { body_rows as u16 } else { 0 };
             let used=system.used_memory()/1024/1024;
             let total=system.total_memory()/1024/1024;
-            let facts=format!("Procesos: {}   ·   CPU global: {:.1}%   ·   RAM: {} / {} MiB   ·   Uptime: {}m",
+            let mut facts=format!("Procesos: {}   ·   CPU global: {:.1}%   ·   RAM: {} / {} MiB   ·   Uptime: {}m",
                 system.processes().len(),system.global_cpu_usage(),used,total,System::uptime()/60);
+            if let Some(s)=sampler.as_ref(){facts.push_str(&format!("   ·   {}",s.status()));}
             let summary=monitor_summary(&facts,width,usize::from(height.saturating_sub(9+detail_rows)).max(1));
             let table_start=4+summary.len();
             let max_rows=usize::from(height.saturating_sub(6+summary.len() as u16+detail_rows));
@@ -273,7 +299,7 @@ impl SystemService {
 
             monitor_row(
                 &mut screen,
-                "  SST  /  MONITOR DE PROCESOS",
+                if resource_mode{"  SST  /  MONITOR DE RECURSOS"}else{"  SST  /  MONITOR DE PROCESOS"},
                 width,
                 Role::Title.ansi(),
                 SURFACE_HEAD,
@@ -282,9 +308,10 @@ impl SystemService {
             monitor_row(
                 &mut screen,
                 &format!(
-                    "  {}  ·  Orden: {}  ·  [c] CPU [m] RAM [t] Árbol [↑↓] mover [q] salir",
+                    "  {}  ·  Orden: {}  ·  {}",
                     filter.map(|v| format!("Filtro: {v}")).unwrap_or_else(|| "Todos los procesos".to_owned()),
-                    if sort_cpu { "CPU" } else { "RAM" }
+                    match sort_io{1=>"Disco",2=>"Red",_ if sort_cpu=>"CPU",_=>"RAM"},
+                    if resource_mode{"[c] CPU [m] RAM [d] Disco [n] Red [↑↓] mover [q] salir"}else{"[c] CPU [m] RAM [t] Árbol [↑↓] mover [q] salir"}
                 ),
                 width,
                 Role::Label.ansi(),
@@ -302,16 +329,18 @@ impl SystemService {
                 let parent=process.parent().map(|p|p.as_u32()).unwrap_or(0);
                 let previous_cpu=previous.get(&(*pid,process.start_time())).copied();
                 Some(MonitorRecord{
-                    values:vec![pid.as_u32().to_string(),parent.to_string(),
-                        format!("{:.1}",process.cpu_usage()),
-                        format!("{:.1}",process.memory() as f64/1024.0/1024.0),
-                        format!("{tree_prefix}{}",process.name().to_string_lossy())],
+                    values:if let Some(s)=sampler.as_ref(){
+                        let r=s.rate(*pid).cloned().unwrap_or_default();
+                        vec![pid.as_u32().to_string(),format!("{:.1}",process.cpu_usage()),format!("{:.1}",process.memory() as f64/1024.0/1024.0),Rate::display(r.disk()),Rate::display(r.net()),format!("{}",process.name().to_string_lossy())]
+                    }else{vec![pid.as_u32().to_string(),parent.to_string(),
+                        format!("{:.1}",process.cpu_usage()),format!("{:.1}",process.memory() as f64/1024.0/1024.0),format!("{tree_prefix}{}",process.name().to_string_lossy())]},
                     selected:selected.is_some()&&identity(*pid)==selected,
-                    previous:previous_cpu.map(|value|(2,value)),
+                    previous:previous_cpu.map(|value|(if resource_mode{1}else{2},value)),
                 })
             }).collect::<Vec<_>>();
             let shown=records.len();
-            monitor_table(&mut screen,&["PID","PPID","CPU %","RAM MiB","PROCESO / JERARQUÍA"],&records,width,max_rows);
+            let headers:&[&str]=if resource_mode{&["PID","CPU %","RAM MiB","DISCO B/s","RED B/s","PROCESO"]}else{&["PID","PPID","CPU %","RAM MiB","PROCESO / JERARQUÍA"]};
+            monitor_table(&mut screen,headers,&records,width,max_rows);
             let detail_header_row = table_start + max_rows;
             if detail_available {
                 detail.render(&mut screen,width,expanded);
@@ -320,7 +349,7 @@ impl SystemService {
             }
             monitor_row(
                 &mut screen,
-                "  SST top   ·   Enter: detalle   ·   q para cerrar",
+                if resource_mode{"  Enter: detalle de E/S y conexiones   ·   q para cerrar"}else{"  SST top   ·   Enter: detalle   ·   q para cerrar"},
                 width,
                 Role::Label.ansi(),
                 SURFACE_HEAD,
@@ -334,9 +363,11 @@ impl SystemService {
             let current = index.unwrap_or(offset);
             match terminal.poll_key(interval.saturating_sub(sample_at.elapsed()))? {
                 Some(TerminalKey::Char('q') | TerminalKey::Escape) => break,
-                Some(TerminalKey::Char('c')) => sort_cpu = true,
-                Some(TerminalKey::Char('m')) => sort_cpu = false,
-                Some(TerminalKey::Char('t')) => tree = !tree,
+                Some(TerminalKey::Char('c')) => {sort_cpu=true;sort_io=0;},
+                Some(TerminalKey::Char('m')) => {sort_cpu=false;sort_io=0;},
+                Some(TerminalKey::Char('d')) if resource_mode => sort_io=1,
+                Some(TerminalKey::Char('n')) if resource_mode => sort_io=2,
+                Some(TerminalKey::Char('t')) if !resource_mode => tree = !tree,
                 Some(TerminalKey::Enter) if can_expand => {
                     if index.is_none() && !rows.is_empty() { index = Some(offset); detail_open = true; }
                     else if index.is_some() { detail_open = !detail_open; }
@@ -357,6 +388,7 @@ impl SystemService {
                 previous.clear();
                 previous.extend(system.processes().iter().map(|(&pid,p)|((pid,p.start_time()),p.cpu_usage())));
                 system.refresh_all();
+                if let Some(s)=sampler.as_mut(){s.refresh(&system);}
                 sample_at = std::time::Instant::now();
             }
         }
@@ -373,6 +405,7 @@ fn system_help() -> CommandOutput {
            sys info                     equipo, sesión, CPU, RAM, discos y cuentas locales\n\
            sys processes [PID|NOMBRE]   buscar o listar procesos por CPU/RAM\n\
            sys top [NOMBRE]             monitor TUI filtrable por CPU/RAM; Enter: detalle\n\
+           sys resources [PID|NOMBRE]   CPU, RAM, E/S disco, red ETW y conexiones; --watch\n\
            sys perf                    objetos y contadores PDH, muestras y CSV\n\
            sys disks                    discos y uso\n\
            sys memory                   memoria y swap\n\
