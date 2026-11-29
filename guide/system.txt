@@ -88,6 +88,11 @@ Por nombre termina coincidencias del nombre de proceso. --tree/-t incluye descen
   sys users USUARIO
   sys users --domain
   sys users USUARIO --domain
+  sys users --csv
+  sys users USUARIO --json
+
+En la revisión en desarrollo, la consulta de cuentas usa Win32 NetAPI, no net.exe. No confundir las cuentas SAM con las carpetas de perfiles.
+
 
 6.1. Grupos locales y miembros (solo consulta)
 
@@ -97,6 +102,15 @@ Por nombre termina coincidencias del nombre de proceso. --tree/-t incluye descen
   sys groups "Administradores" --json
 
 Enumera grupos locales o los miembros directos de un grupo por su nombre real en Windows. No modifica permisos ni pertenencias. No expande grupos de dominio anidados.
+
+6.2. Prefetch (inventario, solo lectura)
+
+  sys prefetch
+  sys prefetch OUTLOOK
+  sys prefetch --csv
+  sys prefetch --json
+
+Lista archivos .pf, tamaño y última modificación UTC. No interpreta aún el contenido PF/MAM ni atribuye la modificación a una ejecución.
 
 7. Impresoras
 
