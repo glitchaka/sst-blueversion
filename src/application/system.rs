@@ -94,6 +94,7 @@ impl SystemService {
             "resume" => broker_process(crate::core::broker::Operation::Resume, &args[1..]),
             "users" => users(&args[1..]),
             "groups" => groups(&args[1..]),
+            "prefetch" => prefetch(&args[1..]),
             "printers" => printers(&args[1..]),
             "printer" => printer(&args[1..]),
             "drivers" => drivers(&args[1..]),
@@ -388,6 +389,7 @@ fn system_help() -> CommandOutput {
            sys services [NOMBRE]        servicios de Windows\n\
            sys users [USUARIO]          cuentas locales (o --domain)\n\
            sys groups [GRUPO]           grupos locales y sus miembros\n\
+           sys prefetch [NOMBRE]        inventario de archivos .pf (solo lectura)\n\
            sys printers                 impresoras, servidor, puerto e IP\n\
            sys printers --default       impresora predeterminada\n\
            sys printer [NOMBRE]         detalle de una impresora\n\
@@ -734,6 +736,55 @@ fn groups(args:&[String])->anyhow::Result<CommandOutput>{
     }
     #[cfg(not(windows))]
     {let _=(name,csv,json);Ok(CommandOutput::error("sys groups requiere Windows",1))}
+}
+
+/// Inventory of Windows Prefetch artifacts, not a claim that a process ran.
+/// No files are deleted, opened for execution, or modified.
+fn prefetch(args:&[String])->anyhow::Result<CommandOutput>{
+    let usage="sys prefetch [NOMBRE] [--csv|--json]";
+    let(mut filter,mut csv,mut json)=(None,false,false);
+    for arg in args{
+        match arg.as_str(){
+            "-h"|"--help"=>return Ok(CommandOutput::ok(format!("{usage}\nInventario de archivos .pf de Windows: nombre, tamaño y última modificación; solo lectura.\n"))),
+            "--csv" if !csv&&!json=>csv=true,
+            "--json" if !json&&!csv=>json=true,
+            v if filter.is_none()&&!v.starts_with('-')=>filter=Some(v.to_lowercase()),
+            _=>return Ok(CommandOutput::error(usage,2)),
+        }
+    }
+    #[cfg(windows)]
+    {
+        #[derive(serde::Serialize)]
+        struct Artifact {file:String,bytes:u64,modified_utc:Option<String>}
+        let root=env::var_os("SystemRoot").map(std::path::PathBuf::from).ok_or_else(||anyhow::anyhow!("SystemRoot no disponible"))?.join("Prefetch");
+        let mut rows=Vec::new();
+        let mut inaccessible=0usize;
+        for entry in std::fs::read_dir(&root)?{
+            let Ok(entry)=entry else{inaccessible+=1;continue;};
+            let file=entry.file_name().to_string_lossy().into_owned();
+            if !file.to_ascii_lowercase().ends_with(".pf")||filter.as_ref().is_some_and(|v|!file.to_lowercase().contains(v)){continue;}
+            let Ok(kind)=entry.file_type() else{inaccessible+=1;continue;};
+            if !kind.is_file(){continue;}
+            let Ok(metadata)=entry.metadata() else{inaccessible+=1;continue;};
+            rows.push(Artifact{file,bytes:metadata.len(),modified_utc:metadata.modified().ok().map(|t|chrono::DateTime::<chrono::Utc>::from(t).to_rfc3339())});
+        }
+        rows.sort_by(|a,b|b.modified_utc.cmp(&a.modified_utc).then(a.file.cmp(&b.file)));
+        let mut out=String::new();
+        if json{writeln!(out,"{}",serde_json::to_string_pretty(&serde_json::json!({"source":root,"inaccessible":inaccessible,"artifacts":rows}))?)?;}
+        else if csv{
+            out.push_str("file,bytes,modified_utc\n");
+            for r in rows{writeln!(out,"{},{},{}",crate::support::csv::escape(&r.file),r.bytes,crate::support::csv::escape(r.modified_utc.as_deref().unwrap_or("")))?;}
+        }else{
+            writeln!(out,"PREFETCH — INVENTARIO\nOrigen: {}\nArchivos: {}\nNo accesibles: {}\n",root.display(),rows.len(),inaccessible)?;
+            let width=rows.iter().map(|r|r.file.chars().count()).max().unwrap_or(7).max(7);
+            writeln!(out,"{:<width$}  {:>12}  MODIFICADO UTC","ARCHIVO","BYTES")?;
+            for r in rows{writeln!(out,"{:<width$}  {:>12}  {}",r.file,r.bytes,r.modified_utc.as_deref().unwrap_or("No disponible"))?;}
+            out.push_str("\nLa modificación del archivo no equivale a la última ejecución. No se interpreta aún el contenido PF/MAM.\n");
+        }
+        Ok(CommandOutput{stdout:out,stderr:if inaccessible>0{format!("sys prefetch: {inaccessible} entradas no accesibles\n")}else{String::new()},status:if inaccessible>0{1}else{0}})
+    }
+    #[cfg(not(windows))]
+    {let _=(filter,csv,json);Ok(CommandOutput::error("sys prefetch requiere Windows",1))}
 }
 
 fn user_profile_directories() -> anyhow::Result<CommandOutput> {
