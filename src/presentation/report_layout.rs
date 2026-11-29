@@ -145,6 +145,7 @@ pub(super) fn table(header:&str,rows:&[&str],width:usize)->String{
         let Some((i,_))=widths.iter().enumerate().filter(|(_,w)|**w>6).max_by_key(|(_,w)|**w)else{break;};
         widths[i]-=1;
     }
+    let table_width=widths.iter().sum::<usize>()+gap*(count-1);
     let emit=|out:&mut String,row:&[String],heading:bool,index:usize|{
         let fragments:Vec<_>=row.iter().zip(&widths).map(|(value,w)|{
             if display_width(value)<=*w{vec![value.clone()]}else{
@@ -185,9 +186,9 @@ pub(super) fn table(header:&str,rows:&[&str],width:usize)->String{
             }
             if heading{
                 // Apply the same shared surface as every other table header.
-                styled.push_str(&" ".repeat(width.saturating_sub(display_width(&visible))));
+                styled.push_str(&" ".repeat(table_width.saturating_sub(display_width(&visible))));
                 out.push_str(&preserve_band(&styled,TABLE_HEADER));
-            }else{out.push_str(&table_body_band(&visible,&styled,width,index));}
+            }else{out.push_str(&table_body_band(&visible,&styled,table_width,index));}
             out.push('\n');
         }
     };
@@ -276,7 +277,7 @@ pub(super) fn metric_grid(items:&[(&str,&str,Metric,f32)],width:usize)->Option<V
             if i>0{row.push_str("    ");}
             let role=metric.role(*n,None);
             row.push_str(&format!("{LABEL}{label}{RESET}{}  {}  {}{value}{RESET}{}",
-                " ".repeat(label_width-display_width(label)),meter(*metric,*n,track),role.ansi(),
+                " ".repeat(label_width-display_width(label)),format!("{}{}{RESET}",background(metric_marker(*metric,*n))," ".repeat(track)),role.ansi(),
                 " ".repeat(value_width-display_width(value))));
         }
         out.push(row);
