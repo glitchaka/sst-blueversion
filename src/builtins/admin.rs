@@ -139,7 +139,7 @@ impl NetworkBuiltin {
            notsh connections               conexiones TCP/UDP, estado, PID y proceso\n\
            notsh established               destinos TCP establecidos y programa\n\
            notsh neighbors                 vecinos IP/MAC\n\
-           notsh dns HOST|IP               resolución directa/inversa\n\
+           notsh dns HOST|IP [--type TIPO] [--server IP]   consulta DNS con TTL\n\
            notsh ping HOST [-c N]          eco ICMP\n\
            notsh trace HOST                ruta de red\n\
            notsh trace show sessions       sesiones de seguimiento ETW (sólo lectura)\n\
@@ -181,8 +181,11 @@ impl NetworkBuiltin {
                 // Existing network scan/traffic/presence/usage exporters must
                 // continue through NetworkService; they already own their CSV.
                 None if matches!(args.first().map(String::as_str),
-                    Some("scan" | "traffic" | "presence" | "usage" | "connections" | "established")) => {
+                    Some("scan" | "traffic" | "presence" | "usage" | "connections" | "established" | "dns")) => {
                     self.service.execute(args)
+                }
+                None if args.first().is_some_and(|v|v=="resolve") => {
+                    let mut mapped=args.to_vec(); mapped[0]="dns".into(); self.service.execute(&mapped)
                 }
                 None if matches!(args.first().map(String::as_str),Some("ss"|"socket"|"sockets")) => {
                     let mut mapped=args.to_vec(); mapped[0]="connections".into(); self.service.execute(&mapped)
