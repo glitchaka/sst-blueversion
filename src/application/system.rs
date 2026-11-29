@@ -634,7 +634,10 @@ fn users(args: &[String]) -> anyhow::Result<CommandOutput> {
                 writeln!(out,"CUENTAS DE USUARIO\nOrigen: {scope}\nCuentas: {}\n",rows.len())?;
                 let width=rows.iter().map(|r|r.user.chars().count()).max().unwrap_or(7).max(7);
                 writeln!(out,"{:<width$}  {:<14}  {:<11}  COMENTARIO","USUARIO","ESTADO","BLOQUEADA")?;
-                for r in rows{writeln!(out,"{:<width$}  {:<14}  {:<11}  {}",r.user,if r.enabled{"Habilitada"}else{"Deshabilitada"},if r.locked{"Sí"}else{"No"},r.comment.replace(['\r','\n']," "))?;}
+                for r in rows{
+                    let comment=r.comment.replace(['\r','\n']," ");
+                    writeln!(out,"{:<width$}  {:<14}  {:<11}  {}",r.user,if r.enabled{"Habilitada"}else{"Deshabilitada"},if r.locked{"Sí"}else{"No"},if comment.trim().is_empty(){"—"}else{comment.as_str()})?;
+                }
             }
         }
         Ok(CommandOutput::ok(out))
@@ -1575,7 +1578,7 @@ fn info() -> anyhow::Result<CommandOutput> {
     out.push_str("\nCUENTAS LOCALES (SAM)\n");
     match users(&[]) {
         Ok(report) if report.status == 0 && !report.stdout.trim().is_empty() => {
-            out.push_str(&report.stdout);
+            out.push_str(report.stdout.strip_prefix("CUENTAS DE USUARIO\n").unwrap_or(&report.stdout));
             if !out.ends_with('\n') { out.push('\n'); }
         }
         Ok(report) => { let _ = writeln!(out, "Datos no disponibles (código {}): {}", report.status, report.stderr.trim()); }
