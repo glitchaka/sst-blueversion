@@ -206,6 +206,10 @@ sys services NOMBRE
 
 Permite listar servicios, filtrar por estado o consultar un servicio concreto. Usa `sc.exe` como backend y actualmente es de consulta.
 
+### Consulta por PID
+
+`ps 12996` o `sys processes --pid 12996`: consulta exacta, con nombre, sesión, memoria y CPU; sin tasklist.exe. Disponible en la revisión en desarrollo.
+
 ### Usuarios
 
 ```bash
@@ -720,8 +724,8 @@ Muestra las interfaces de red del equipo.
 
 ```bash
 net connections
-notsh connections --established --remote
-notsh connections --established --remote --csv
+net established
+net established --csv
 net connections --established
 net connections --state LISTENING
 net connections --pid PID
