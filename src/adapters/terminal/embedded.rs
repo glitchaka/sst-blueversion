@@ -274,6 +274,11 @@ impl EmbeddedSession {
         self.config_reload_requested.swap(false, Ordering::SeqCst)
     }
     pub fn raw_mode(&self) -> bool { self.raw.load(Ordering::SeqCst) }
+    pub fn completion_is_palette(&self)->bool{
+        let line=self.line.iter().collect::<String>();
+        let mut words=line.split_ascii_whitespace();
+        matches!(words.next(),Some("config"|"sst-config")) && words.next()==Some("palette")
+    }
     pub fn completion_view(&self) -> Option<(&[String],usize,bool)> {
         self.completion.as_ref().map(|s|(s.items.as_slice(),s.selected,s.expanded))
     }
