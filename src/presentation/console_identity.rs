@@ -105,6 +105,13 @@ mod tests {
         assert!(source.matches("Path {").count()+include_str!("graphic_kit.slint").matches("Path {").count()>=40);
         assert!(source.contains("import { AngularMark, CutFrame, Registration }"));
         assert!(include_str!("graphic_kit.slint").contains("export component AngularMark"));
+        let kit=include_str!("graphic_kit.slint");
+        let production=include_str!("gui_slint.rs");
+        for component in ["ActiveRecord","OptionSelector","SuggestionRow","InputCaret","ClippedPanel","ActionFace","ExpansionRule","DatumDivider","DynamicState","RadialTwenty","ThresholdScale"] {
+            assert!(kit.contains(&format!("export component {component} ")), "missing shared definition {component}");
+            assert!(source.contains(&format!("{component} {{")), "missing catalogue use {component}");
+            assert!(production.contains(&format!("{component} {{")), "missing production use {component}");
+        }
     }
     #[test]
     fn preview_palettes_wrap_without_resetting_focus_or_motion(){
