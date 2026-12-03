@@ -150,3 +150,7 @@ Bloqueo de reset integral TCP/IP: la documentación oficial de Microsoft describ
 ## Revisión editorial blue.5
 
 La instrucción del usuario reserva el progreso segmentado a `upgrade`. La operación de transferencia transporta su finalidad explícita; una instalación/descarga ordinaria no recibe segmentos. Navegación, fila de tabla, atajo, proporción real, estados y medidas conservan roles independientes. Se añadieron capturas de las pantallas de cuentas, ayuda HTTP y Guide. La aceptación visual integral exige inspeccionar las salidas reales, no contar capturas ni aprobar únicamente la compilación.
+
+## Integración catálogo / producción blue.6
+
+La demo es el banco de componentes de producción, no una interfaz paralela. `ActiveRecord`, `OptionSelector`, `SuggestionRow` e `InputCaret` son compartidos directamente. El radial /20 se activa durante la carga real del módulo Guide y solo tras una espera prolongada; el anillo /8 conserva el procesamiento general. Se conectan el umbral explícito de pérdidas, el título compacto, la evidencia y el folio numérico. Se separan los marcadores de proporción e inspección para no colisionar. El progreso segmentado permanece reservado a upgrade. No se autoriza llenar informes con componentes sin datos o interacción que los justifiquen. La aceptación visual integral y la revisión de cada familia siguen pendientes.
