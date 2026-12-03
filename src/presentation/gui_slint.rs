@@ -171,7 +171,7 @@ slint::slint! {
     import { ConfigForm, ConfigField } from "config_form.slint";
     import { EditorialDemo } from "editorial_demo.slint";
     import { AngularMark, CutFrame, Registration, FieldBracket, SteppedDivider, AsymmetricHeader } from "graphic_kit.slint";
-    import { RingEight, SegmentedProgress, IndeterminateWait, ActivityScale } from "graphic_kit.slint";
+    import { RingEight, SegmentedProgress, IndeterminateWait, ActivityScale, HatchedTransfer } from "graphic_kit.slint";
     import { WarningTriangle, StateBadge } from "graphic_kit.slint";
     import { LinearScale, ProportionalReadout, ContinuityCell, RouteBranch, RailFolio, CompactRule, MetadataTab } from "graphic_kit.slint";
     export struct CompletionItem { label: string, swatches: [color] }
@@ -235,9 +235,13 @@ slint::slint! {
         track := Rectangle {
             x: 4px; y: parent.row-height * 0.23; width: max(1px,parent.width - parent.value-width - 12px); height: max(1px,parent.row-height * 0.54);
             background: transparent; clip: true;
-            if root.transfer-known-total : SegmentedProgress {
+            if root.transfer-known-total && !root.transfer-stalled : SegmentedProgress {
                 x: 0px; y: 0px; width: parent.width; height: parent.height;
                 ratio: root.transfer-ratio; ink: OutputTheme.accent; track: OutputTheme.track;
+            }
+            if root.transfer-known-total && root.transfer-stalled : HatchedTransfer {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                ratio: root.transfer-ratio; ink: OutputTheme.warning; track: OutputTheme.track; line: OutputTheme.rule;
             }
             if !root.transfer-known-total : IndeterminateWait {
                 x: 0px; y: 0px; width: parent.width; height: parent.height; phase: root.transfer-phase;
@@ -265,7 +269,7 @@ slint::slint! {
             y: parent.row-height;
             width: max(1px,parent.width - 9px);
             height: parent.row-height;
-            text: root.transfer-amount + "   ·   " + root.transfer-speed + "   ·   ETA " + root.transfer-eta;
+            text: root.transfer-amount + "   ·   " + (root.transfer-stalled ? "SIN AVANCE" : root.transfer-speed + "   ·   ETA " + root.transfer-eta);
             color: OutputTheme.text;
             font-family: "Segoe UI Variable";
             font-size: min(12px,parent.row-height * 0.74);
@@ -404,7 +408,7 @@ slint::slint! {
                 x: mark.x * 1px; y: mark.y * 1px;
                 width: mark.w * 1px; height: mark.h * 1px;
                 background: OutputTheme.track;
-                Rectangle { x: 0px; y: 0px; width: min(3px,parent.width); height: parent.height; background: OutputTheme.accent; }
+                if mark.tone == 1 : Rectangle { x: 0px; y: 0px; width: min(3px,parent.width); height: parent.height; background: OutputTheme.accent; }
             }
             for mark in root.report-graphics : StateBadge {
                 visible: !root.keygen-visible && root.demo-page == 0 && mark.kind == 4 && (mark.tone == 0 || mark.tone == 2);
@@ -468,10 +472,17 @@ slint::slint! {
                     width: parent.width; height: parent.height; ink: OutputTheme.warning;
                 }
                 if mark.kind == 7 : LinearScale { width: parent.width; height: parent.height; ratio: mark.ratio; ink: mark.tone == 2 ? OutputTheme.failure : mark.tone == 1 ? OutputTheme.warning : OutputTheme.success; track: OutputTheme.track; line: OutputTheme.muted; }
-                if mark.kind == 19 : ProportionalReadout {
+                if mark.kind == 19 : LinearScale {
                     x: 2px; y: parent.height*0.36; width: max(1px,parent.width - 4px); height: parent.height*0.28;
                     ratio: mark.ratio; ink: mark.tone == 2 ? OutputTheme.failure : mark.tone == 1 ? OutputTheme.warning : OutputTheme.success;
-                    track: OutputTheme.track;
+                    track: OutputTheme.track; line: OutputTheme.muted;
+                }
+                if mark.kind == 26 : ProportionalReadout {
+                    width: parent.width; height: parent.height; ratio: mark.ratio;
+                    ink: OutputTheme.success; track: OutputTheme.track;
+                }
+                if mark.kind == 27 : CutFrame {
+                    width: parent.width; height: parent.height; ink: transparent; outline: OutputTheme.accent; thickness: 1px;
                 }
                 if mark.kind == 25 : AngularMark {
                     width: parent.width; height: parent.height; ink: OutputTheme.accent;
@@ -1106,11 +1117,11 @@ impl ReportGraphic {
             0=>((x-2.*scale).max(0.),y+scale,width+2.*scale,(height-2.*scale).max(1.)),
             1=>((x-6.*scale).max(0.),y+scale,5.*scale,(height-2.*scale).max(1.)),
             8|9=>(x,y+scale,width,(h-2.*scale).max(2.)),
-            2|7|23=>(x,y+h*0.18,width,(h*0.64).max(2.)),
+            2|7|23|26=>(x,y+h*0.18,width,(h*0.64).max(2.)),
             15|16|19=>(x+scale,y+scale,(width-2.*scale).max(1.),(height-2.*scale).max(1.)),
             10|11|12|18|24=>(x,y+2.*scale,width,(h-4.*scale).max(1.)),
             14=>(x,y+scale,width,(height-2.*scale).max(1.)),
-            20|21|22|25=>(x,y+scale,width,(h-2.*scale).max(1.)),
+            20|21|22|25|27=>(x,y+scale,width,(h-2.*scale).max(1.)),
             4=>((x-scale).max(0.),y+scale,width+2.*scale,(h-2.*scale).max(1.)),
             5|6=>(x,y+2.*scale,width,(h-4.*scale).max(1.)),
             _=>(x,y+h-2.*scale,width,2.*scale),
@@ -1634,7 +1645,8 @@ impl TerminalModel {
                         || (r,g,b)==crate::presentation::formatter::SELECTED_RGB
                         || matches!((r,g,b),crate::presentation::formatter::METADATA_TAB_RGB|crate::presentation::formatter::EVIDENCE_REF_RGB)
                         || crate::presentation::formatter::decode_status_token((r,g,b)).is_some()
-                        || matches!((r,g,b),crate::presentation::formatter::NAV_FOLIO_RGB|crate::presentation::formatter::NAV_SELECTED_RGB)
+                        || matches!((r,g,b),crate::presentation::formatter::NAV_FOLIO_RGB|crate::presentation::formatter::NAV_SELECTED_RGB|crate::presentation::formatter::NAV_ACTION_RGB)
+                        || crate::presentation::formatter::decode_proportion_marker((r,g,b)).is_some()
                         || crate::presentation::formatter::decode_activity_marker((r,g,b)).is_some()
                         || crate::presentation::formatter::decode_metric_marker((r,g,b)).is_some()
                         || matches!((r,g,b),crate::presentation::formatter::CONTINUITY_OK_RGB|crate::presentation::formatter::CONTINUITY_LOST_RGB)

@@ -41,6 +41,14 @@ pub(in crate::presentation) fn semantic_components(screen:&vt100::Screen)->Vec<R
                 }
                 continue;
             }
+            if rgb==super::NAV_ACTION_RGB {
+                let start=col;while col<cols&&surface(row,col)==Some(rgb){col+=1;}
+                marks.push(ReportGraphic{row,rows:1,start,end:col,kind:27,ratio:0.,tone:0});continue;
+            }
+            if let Some(ratio)=super::decode_proportion_marker(rgb){
+                let start=col;while col<cols&&surface(row,col)==Some(rgb){col+=1;}
+                if col-start>=5{marks.push(ReportGraphic{row,rows:1,start,end:col,kind:26,ratio,tone:0});}continue;
+            }
             if rgb==super::NAV_SELECTED_RGB {
                 let start=col;
                 while col<cols&&surface(row,col)==Some(rgb){col+=1;}
@@ -50,8 +58,8 @@ pub(in crate::presentation) fn semantic_components(screen:&vt100::Screen)->Vec<R
             if rgb==super::SELECTED_RGB {
                 let start=col;
                 while col<cols&&surface(row,col)==Some(rgb){col+=1;}
-                if col-start>=5 {
-                    marks.push(ReportGraphic{row,rows:1,start,end:col,kind:22,ratio:0.,tone:0});
+                if col-start>=2 {
+                    marks.push(ReportGraphic{row,rows:1,start,end:col,kind:22,ratio:0.,tone:if start==0{1}else{0}});
                 }
                 continue;
             }

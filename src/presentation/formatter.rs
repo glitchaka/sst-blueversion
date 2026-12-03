@@ -1871,6 +1871,34 @@ impl ExpandableFields {
 /// user-visible text. Leave a real right margin for the angular active row.
 pub(super) const NAV_FOLIO_RGB:(u8,u8,u8)=(18,229,1);
 pub(super) const NAV_SELECTED_RGB:(u8,u8,u8)=(18,229,2);
+pub(super) const NAV_ACTION_RGB:(u8,u8,u8)=(18,229,3);
+pub(super) fn proportion_marker(ratio:f32)->(u8,u8,u8){(18,228,(ratio.clamp(0.,1.)*100.).round() as u8)}
+pub(super) fn decode_proportion_marker(rgb:(u8,u8,u8))->Option<f32>{
+    (rgb.0==18&&rgb.1==228&&rgb.2<=100).then_some(f32::from(rgb.2)/100.)
+}
+fn proportion_field(label:&str,value:&str)->Option<f32>{
+    if !matches!(label.trim().to_lowercase().as_str(),"habilitadas"|"equipos con respuesta"|"cuentas habilitadas"){return None;}
+    let (a,b)=value.split_once('/')?;
+    let a=a.trim().parse::<u32>().ok()?;let b=b.trim().parse::<u32>().ok()?;
+    (b>0&&a<=b).then_some(a as f32/b as f32)
+}
+fn navigation_actions(footer:&str,width:usize)->String{
+    let mut result=String::new();let mut used=0;
+    for item in footer.split('·').map(str::trim).filter(|v|!v.is_empty()){
+        let Some((key,action))=item.split_once(' ')else{
+            return Role::Label.paint(&shorten(footer,width));
+        };
+        if !matches!(key.to_lowercase().as_str(),"↑↓"|"←→"|"enter"|"esc"|"backspace"|"q"|"espacio"|"tab"|"pgup/pgdn"|"f1"|"ctrl+f"){
+            return Role::Label.paint(&shorten(footer,width));
+        }
+        let need=display_width(item)+2+usize::from(used>0)*3;
+        if used+need>width{return Role::Label.paint(&shorten(footer,width));}
+        if used>0{result.push_str("   ");}
+        result.push_str(&background(NAV_ACTION_RGB));result.push(' ');result.push_str(COMMAND);result.push_str(key);result.push(' ');result.push_str(RESET);
+        result.push(' ');result.push_str(&Role::Detail.paint(action));used+=need;
+    }
+    result
+}
 pub fn navigation_page(title:&str,lines:&[String],selected:Option<usize>,folio:Option<(usize,usize)>,footer:&str,cols:u16,rows:u16)->String {
     let width=usize::from(cols).saturating_sub(3).max(1);
     let height=usize::from(rows).max(1);
@@ -1917,7 +1945,7 @@ pub fn navigation_page(title:&str,lines:&[String],selected:Option<usize>,folio:O
         out.push_str("\r\n");
     }
     if height>=4 {out.push_str("\r\n");}
-    out.push_str(&Role::Label.paint(&shorten(&safe(footer),width)));out.push_str("\r\n");
+    out.push_str(&navigation_actions(&safe(footer),width));out.push_str("\r\n");
     // No final newline: a full-height screen must not scroll its header off.
     if out.ends_with("\r\n"){out.truncate(out.len()-2);}
     out.push_str(RESET);
@@ -2250,5 +2278,34 @@ mod windows_report_regression {
         let b = Formatter::present(&lf.replace("\n","\r\n"), "", 80, OutputMode::Interactive);
         assert_eq!(a,b);
         assert!(Formatter::readable_result(&b,OutputMode::Interactive));
+    }
+}
+
+#[cfg(test)]
+mod semantic_roles_blue5 {
+    use super::*;
+    #[test]
+    fn account_states_and_lock_flags_are_independent(){
+        let style=TableStyle::from_header("USUARIO    ESTADO    BLOQUEADA    COMENTARIO");
+        assert_eq!(style.tone(1,"Habilitada"),Some(GOOD));
+        assert_eq!(style.tone(1,"Deshabilitada"),Some(LABEL));
+        assert_eq!(style.tone(2,"Sí"),Some(BAD));
+        assert_eq!(style.tone(2,"No"),Some(GOOD));
+        assert_eq!(style.tone(3,"ERROR"),None);
+    }
+    #[test]
+    fn http_help_and_long_syntax_are_reference_layout(){
+        let body="NOTSH HTTP — consultas nativas de HTTP.sys\nnotsh http show iplisten    direcciones\nnotsh http show urlacl      reservas\n";
+        assert_eq!(classify(body),LayoutKind::Reference);
+        let syntax="uso: notsh dns HOST [--type A|AAAA|PTR|CNAME|MX|TXT|SRV|NS|SOA] [--server IP] [--csv|--json]\n";
+        let text=compact_help(syntax,44);
+        assert!(report_text(&text).lines().all(|l|display_width(l)<=44));
+    }
+    #[test]
+    fn navigation_controls_have_independent_roles_and_no_blank_panels(){
+        let page=navigation_page("GUIDE",&["› Sistema    Información del equipo".into()],Some(0),Some((1,2)),"Enter abrir · Q salir",100,25);
+        assert!(page.contains(&background(NAV_SELECTED_RGB)));
+        assert!(page.contains(&background(NAV_ACTION_RGB)));
+        assert!(!page.contains(&selected_surface()));
     }
 }

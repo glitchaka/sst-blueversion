@@ -40,6 +40,9 @@ pub(super) fn fields(rows: &[&str], styles: &[&str], width: usize, out: &mut Vec
             if part==0&&fragment==value&&remaining>=10 {
                 if let Some((metric,n))=bounded_metric(label,value){
                     line.push_str("   ");line.push_str(&super::meter(metric,n,(remaining-3).min(18)));
+                }else if let Some(ratio)=super::proportion_field(label,value){
+                    line.push_str("   ");line.push_str(&background(proportion_marker(ratio)));
+                    line.push_str(&" ".repeat((remaining-3).min(18)));line.push_str(RESET);
                 }
             }
             out.push(line);
@@ -74,7 +77,7 @@ pub(super) fn field_grid(rows:&[&str],width:usize,out:&mut Vec<String>)->bool{
     let label_width=items.iter().map(|(name,_)|display_width(name)+1).max().unwrap_or(0);
     if label_width>region/2 || items.iter().any(|(name,value)|
         value.trim().is_empty() || display_width(value)+label_width+3>region
-        || Metric::named(name).is_some() || is_status_field(&format!("{name}: {value}"))
+        || Metric::named(name).is_some() || super::proportion_field(name,value).is_some() || is_status_field(&format!("{name}: {value}"))
         || matches!(name.to_lowercase().as_str(),"error"|"aviso"|"advertencia"|"fallo"|"crítico"|"critico"|"warning"|"autorización efectiva")){
         return false;
     }
