@@ -171,7 +171,7 @@ slint::slint! {
     import { ConfigForm, ConfigField } from "config_form.slint";
     import { EditorialDemo } from "editorial_demo.slint";
     import { AngularMark, CutFrame, Registration, FieldBracket, SteppedDivider, AsymmetricHeader } from "graphic_kit.slint";
-    import { RingEight, SegmentedProgress, IndeterminateWait, HatchedTransfer, ActivityScale } from "graphic_kit.slint";
+    import { RingEight, SegmentedProgress, IndeterminateWait, ActivityScale } from "graphic_kit.slint";
     import { WarningTriangle, StateBadge } from "graphic_kit.slint";
     import { LinearScale, ContinuityCell, RouteBranch, RailFolio, CompactRule, MetadataTab } from "graphic_kit.slint";
     export struct CompletionItem { label: string, swatches: [color] }
@@ -235,20 +235,12 @@ slint::slint! {
         track := Rectangle {
             x: 4px; y: parent.row-height * 0.23; width: max(1px,parent.width - parent.value-width - 12px); height: max(1px,parent.row-height * 0.54);
             background: transparent; clip: true;
-            if root.transfer-known-total && !root.transfer-stalled : Rectangle {
-                width: parent.width; height: parent.height; background: transparent;
-                AngularMark { width: parent.width; height: parent.height; ink: OutputTheme.track; outline: OutputTheme.rule; thickness: 1px; }
-                if root.transfer-ratio > 0 : AngularMark {
-                    width: max(1px,parent.width * min(1.0,max(0.0,root.transfer-ratio)));
-                    height: parent.height; ink: OutputTheme.accent;
-                }
-            }
-            if root.transfer-known-total && root.transfer-stalled : HatchedTransfer {
-                width: parent.width; height: parent.height; ratio: root.transfer-ratio;
-                ink: OutputTheme.accent; track: OutputTheme.track; line: OutputTheme.rule;
+            if root.transfer-known-total : SegmentedProgress {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                ratio: root.transfer-ratio; ink: OutputTheme.accent; track: OutputTheme.track;
             }
             if !root.transfer-known-total : IndeterminateWait {
-                width: parent.width; height: parent.height; phase: root.transfer-phase;
+                x: 0px; y: 0px; width: parent.width; height: parent.height; phase: root.transfer-phase;
                 ink: OutputTheme.accent; track: OutputTheme.track; line: OutputTheme.rule;
             }
         }
@@ -651,8 +643,7 @@ slint::slint! {
 
         // This graphic occupies lines reserved by the command *inside* SST.
         // It is not a floating modal/card and does not obstruct other output.
-        InlineTransferBar {
-            visible: root.transfer-visible && !root.keygen-visible;
+        if root.transfer-visible && !root.keygen-visible && root.demo-page == 0 && !root.config-open : InlineTransferBar {
             x: root.transfer-x * 1px;
             y: root.transfer-y * 1px;
             width: max(1px,min(585px, root.width - root.transfer-x * 1px - 18px));
@@ -1325,6 +1316,13 @@ impl TerminalModel {
         self.session.poll_update_notification();
         while let Ok(packet) = self.session.output.try_recv() {
             self.wait_since=None;
+            // An output packet can move the live buffer. Never leave an old
+            // coordinate selection floating over a new prompt or cleared screen.
+            if self.parser.screen().scrollback()==0 {
+                self.selection=None;
+                self.selection_anchor=None;
+                self.dragging=false;
+            }
             match packet {
                 DisplayPacket::Report(bytes)=>{
                     // Do not steal a view the user is already inspecting.
@@ -1469,7 +1467,7 @@ impl TerminalModel {
                 let (start, end) = self.line_bounds(index);
                 Some((start, end.saturating_add(1)))
             }
-            _ => Some((index, index.saturating_add(1))),
+            _ => None, // A click focuses the terminal; only a drag selects cells.
         };
         self.dragging = self.click_count == 1;
         self.selection_anchor = self.dragging.then_some(index);
@@ -1487,7 +1485,7 @@ impl TerminalModel {
             } else {
                 (index, anchor.saturating_add(1))
             };
-            self.selection = Some((start, end));
+            self.selection = if index == anchor { None } else { Some((start, end)) };
             self.dirty = true;
         }
     }
@@ -1495,6 +1493,11 @@ impl TerminalModel {
     fn pointer_up(&mut self) -> bool {
         self.dragging = false;
         self.selection_anchor = None;
+        if self.selected_text().trim().is_empty() {
+            self.selection = None;
+            self.dirty = true;
+            return false;
+        }
         self.copy_selection()
     }
 
@@ -2943,10 +2946,12 @@ pub fn run() -> Result<()> {
                 }
                 model.tick();
 
+                let active_transfer=crate::support::transfer::snapshot().filter(|p|!p.finished);
                 let screen = model.parser.screen();
                 let (wait_row,wait_col)=screen.cursor_position();
                 let blank_row=wait_col==0 && (0..screen.size().1).all(|col|screen.cell(wait_row,col).is_none_or(|cell|cell.contents().trim().is_empty()));
-                let waiting=drawable && screen.scrollback()==0 && blank_row
+                let waiting=drawable && model.session.command_busy() && !model.session.raw_mode()
+                    && active_transfer.is_none() && screen.scrollback()==0 && blank_row
                     && model.wait_since.is_some_and(|time|time.elapsed()>=Duration::from_millis(800));
                 ui.set_wait_visible(waiting);
                 if waiting {
@@ -2955,7 +2960,7 @@ pub fn run() -> Result<()> {
                     ui.set_wait_x(left/factor);ui.set_wait_y((top+f32::from(wait_row)*h)/factor);
                     ui.set_wait_size(h/factor);ui.set_wait_phase(((model.blink.elapsed().as_millis()/100)%8) as i32);
                 }
-                let show_caret = drawable && !waiting && screen.scrollback() == 0 && !screen.hide_cursor();
+                let show_caret = drawable && !waiting && active_transfer.is_none() && screen.scrollback() == 0 && !screen.hide_cursor();
                 ui.set_caret_visible(show_caret && model.session.completion_view().is_none());
                 if show_caret {
                     let (row,col) = screen.cursor_position();
@@ -3000,7 +3005,7 @@ pub fn run() -> Result<()> {
                 // Shared transfer metrics are read by the Slint event loop.
                 // No ANSI progress bar, global reading layer, or window texture
                 // modification is used while downloading through instp.
-                if let Some(progress) = crate::support::transfer::snapshot() {
+                if let Some(progress) = active_transfer.filter(|_| model.session.command_busy() && !model.session.raw_mode()) {
                     if progress.finished {
                         // Completion/failure is written as a normal command
                         // line; remove the inline graphic immediately.
@@ -3016,7 +3021,13 @@ pub fn run() -> Result<()> {
                         ui.set_transfer_x((left / factor).max(8.0));
                         ui.set_transfer_y((top + f32::from(graphic_row) * line_height) / factor);
                         ui.set_transfer_height((2.0 * line_height / factor).max(2.0));
-                        ui.set_transfer_visible(model.parser.screen().scrollback()==0);
+                        // Only the two actually empty rows reserved by the transfer
+                        // may receive the overlay. No guessing over a later prompt.
+                        let screen=model.parser.screen();
+                        let reserved=cursor_row>=2 && screen.cursor_position().1==0
+                            && (graphic_row..cursor_row).all(|row|(0..screen.size().1)
+                                .all(|col|screen.cell(row,col).is_none_or(|c|c.contents().trim().is_empty())));
+                        ui.set_transfer_visible(drawable && screen.scrollback()==0 && reserved);
                         ui.set_transfer_ratio(progress.fraction());
                         ui.set_transfer_phase(((model.blink.elapsed().as_millis()/100)%12) as i32);
                         ui.set_transfer_stalled(progress.bytes_per_second <= 0.0);

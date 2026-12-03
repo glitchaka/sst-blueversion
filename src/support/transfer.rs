@@ -80,10 +80,11 @@ impl TransferSnapshot {
 // worker's terminal buffer or custom image/background configuration.
 static GUI_TRANSFER: OnceLock<Mutex<Option<TransferSnapshot>>> = OnceLock::new();
 
-struct GuiTransferGuard(bool);
+struct GuiTransferGuard { embedded: bool, interactive: bool }
 impl Drop for GuiTransferGuard {
     fn drop(&mut self) {
-        if self.0 { *transfer_state().lock().unwrap_or_else(|e| e.into_inner()) = None; }
+        if self.embedded { *transfer_state().lock().unwrap_or_else(|e| e.into_inner()) = None; }
+        if self.interactive { let _ = io::write_raw(b"\x1b[?25h"); }
     }
 }
 
@@ -169,7 +170,7 @@ pub fn run(
     let started = Instant::now();
     let mut last = Instant::now() - Duration::from_secs(1);
 
-    let _gui_guard = GuiTransferGuard(embedded);
+    let _gui_guard = GuiTransferGuard { embedded, interactive: embedded || cli_terminal };
     if embedded {
         let label: String = label.chars().filter(|c| !c.is_control()).collect();
         io::write_raw(format!("\x1b[?25l\r\x1b[2K{label}\r\n\r\n\r\n").as_bytes())?;
@@ -198,6 +199,8 @@ pub fn run(
         thread::sleep(Duration::from_millis(75));
     }
     let output = child.wait_with_output()?;
+    // Invalidate the overlay before writing the completion line or a new prompt.
+    if embedded { *transfer_state().lock().unwrap_or_else(|e| e.into_inner()) = None; }
     if embedded || cli_terminal {
         let current = fs::metadata(destination).map(|m| m.len()).unwrap_or(0);
         let rate = current as f64 / started.elapsed().as_secs_f64().max(0.001);

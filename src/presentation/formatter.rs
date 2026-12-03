@@ -313,7 +313,7 @@ fn is_table_header(line: &str) -> bool {
     let columns = trimmed.split_whitespace().collect::<Vec<_>>();
     columns.len() >= 2 && trimmed.len() >= 5
         && columns.iter().all(|column| {
-            if matches!(*column,"MiB"|"GiB"|"KiB"|"%") { return true; }
+            if matches!(*column,"MiB"|"GiB"|"KiB"|"TiB"|"B/s"|"KB/s"|"MB/s"|"GB/s"|"KiB/s"|"MiB/s"|"GiB/s"|"ms"|"s"|"°C"|"°F"|"%"|"/") { return true; }
             column.chars().any(char::is_alphabetic)
                 && !column.chars().any(char::is_lowercase)
         })
@@ -1318,6 +1318,16 @@ mod tests {
         assert!(table_snapshot(&(raw+"Una nota fuera de la tabla\n"),12).is_none());
     }
     #[test]
+    fn header_first_tables_and_rate_units_are_recognized(){
+        let mut raw=String::from("PID  DISCO B/s  RED B/s  PROCESO\n");
+        for i in 0..20{raw.push_str(&format!("{i}  100  200  SYSTEM\n"));}
+        let snapshot=table_snapshot(&raw,12).unwrap();
+        assert_eq!(snapshot.values.len(),20);
+        assert_eq!(snapshot.headers[1],"DISCO B/s");
+        assert_eq!(snapshot.values[19][3],"SYSTEM");
+        assert!(table_snapshot(&raw,80).is_none());
+    }
+    #[test]
     fn inspector_wraps_long_identifiers_without_discarding_characters(){
         let raw="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         assert_eq!(detail_lines(raw,10).concat(),raw);
@@ -1557,10 +1567,14 @@ fn table_snapshot(stdout:&str,height:usize)->Option<RecordSnapshot>{
     if clean.contains('\r'){return None;}
     let lines=clean.lines().map(str::trim_end).filter(|s|!s.trim().is_empty()).collect::<Vec<_>>();
     let index=lines.iter().position(|line|is_table_header(line)&&table_columns(line).len()>=2)?;
-    if index==0||index>8{return None;}
-    let title=lines[0].trim();
-    if !is_section_heading(title)||field_parts(title).is_some(){return None;}
-    let context=lines[1..index].iter().copied().filter(|s|!report_layout::underline(s)).collect::<Vec<_>>();
+    if index>8{return None;}
+    // A header-first table (native processes/resources, for example) is
+    // equally valid. A title must not be a prerequisite for compact viewing.
+    let (title,context)=if index==0 { ("REGISTROS",Vec::new()) } else {
+        let title=lines[0].trim();
+        if !is_section_heading(title)||field_parts(title).is_some(){return None;}
+        (title,lines[1..index].iter().copied().filter(|s|!report_layout::underline(s)).collect::<Vec<_>>())
+    };
     if context.iter().any(|s|field_parts(s).is_none()){return None;}
     let cells=|s:&str|table_columns(s).into_iter().map(|(a,b)|s[a..b].trim().to_owned()).collect::<Vec<_>>();
     let headers=cells(lines[index]);
@@ -1573,7 +1587,7 @@ fn table_snapshot(stdout:&str,height:usize)->Option<RecordSnapshot>{
     let mut values=Vec::with_capacity(rows.len());
     let mut details=Vec::with_capacity(rows.len());
     for row in rows{
-        if is_table_header(row)||report_layout::underline(row){return None;}
+        if report_layout::underline(row)||*row==lines[index]{return None;}
         let data=cells(row);
         if data.len()!=headers.len(){return None;}
         let mut detail=context.join("\n");

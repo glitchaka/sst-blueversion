@@ -122,11 +122,18 @@ export component SegmentedProgress inherits Rectangle {
     in property <color> ink;
     in property <color> track;
     background: transparent;
-    for i in 12 : Path {
-        x: i * parent.width / 12; width: max(1px,parent.width / 12 - 2px); height: parent.height;
-        viewbox-width: 100; viewbox-height: 100; fit: fill;
-        commands: "M 0 0 L 100 0 L 100 70 L 80 100 L 0 100 Z";
-        fill: root.ratio * 12 >= i + 1 ? root.ink : root.track; stroke: transparent;
+    // The same measured component serves the catalogue and actual transfers.
+    // Each segment is filled from its own left edge; a partial segment is
+    // clipped, not centered or falsely rounded to a complete segment.
+    for i in 12 : Rectangle {
+        x: i * parent.width / 12; y: 0px;
+        width: max(1px,parent.width / 12 - min(2px,parent.width / 24));
+        height: parent.height; background: root.track; clip: true;
+        Rectangle {
+            x: 0px; y: 0px;
+            width: parent.width * min(1.0,max(0.0,root.ratio * 12 - i));
+            height: parent.height; background: root.ink;
+        }
     }
 }
 export component IndeterminateWait inherits Rectangle {
@@ -196,8 +203,8 @@ export component LinearScale inherits Rectangle {
     in property <color> track;
     in property <color> line;
     background: transparent;
-    Rectangle { width: parent.width; height: parent.height * 0.65; background: root.track; }
-    Rectangle { width: parent.width * root.ratio; height: parent.height * 0.65; background: root.ink; }
+    Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height * 0.65; background: root.track; }
+    Rectangle { x: 0px; y: 0px; width: parent.width * min(1.0,max(0.0,root.ratio)); height: parent.height * 0.65; background: root.ink; }
     for i in 11 : Rectangle {
         x: min(parent.width - 1px,parent.width * i / 10); y: parent.height * 0.70;
         width: 1px; height: (i == 0 || i == 5 || i == 10) ? parent.height * 0.30 : parent.height * 0.15;
@@ -212,7 +219,7 @@ export component ThresholdScale inherits Rectangle {
     in property <color> limit;
     background: transparent;
     Rectangle { y: parent.height * 0.35; width: parent.width; height: parent.height * 0.5; background: root.track; }
-    Rectangle { y: parent.height * 0.35; width: parent.width * root.ratio; height: parent.height * 0.5; background: root.ink; }
+    Rectangle { x: 0px; y: parent.height * 0.35; width: parent.width * min(1.0,max(0.0,root.ratio)); height: parent.height * 0.5; background: root.ink; }
     Rectangle { x: parent.width * root.threshold; width: 2px; height: parent.height; background: root.limit; }
 }
 export component ProportionalReadout inherits Rectangle {
@@ -220,7 +227,7 @@ export component ProportionalReadout inherits Rectangle {
     in property <color> ink;
     in property <color> track;
     background: root.track;
-    Rectangle { width: parent.width * root.ratio; height: parent.height; background: root.ink; }
+    Rectangle { x: 0px; y: 0px; width: parent.width * min(1.0,max(0.0,root.ratio)); height: parent.height; background: root.ink; }
 }
 export component ContinuityCell inherits Rectangle {
     in property <bool> lost;
