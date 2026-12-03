@@ -39,7 +39,11 @@ pub(super) fn fields(rows: &[&str], styles: &[&str], width: usize, out: &mut Vec
             let remaining=width.saturating_sub(indent+display_width(fragment));
             if part==0&&fragment==value&&remaining>=10 {
                 if let Some((metric,n))=bounded_metric(label,value){
-                    line.push_str("   ");line.push_str(&super::meter(metric,n,(remaining-3).min(18)));
+                    if metric==Metric::Loss && remaining>=25{
+                        line.push_str("   ");line.push_str(&background(threshold_marker(n)));
+                        line.push_str(&" ".repeat((remaining-18).min(18)));line.push_str(RESET);
+                        line.push_str(&Role::Label.paint("  umbral 5%"));
+                    }else{line.push_str("   ");line.push_str(&super::meter(metric,n,(remaining-3).min(18)));}
                 }else if let Some(ratio)=super::proportion_field(label,value){
                     line.push_str("   ");line.push_str(&background(proportion_marker(ratio)));
                     line.push_str(&" ".repeat((remaining-3).min(18)));line.push_str(RESET);
@@ -261,7 +265,7 @@ pub(super) fn scalar_grid(items:&[(&str,&str,&str)],width:usize)->String{
 /// Display a bounded metric once, beside its exact value, with a real
 /// three-row region. Columns reflow from measured content, not command names.
 pub(super) fn metric_grid(items:&[(&str,&str,Metric,f32)],width:usize)->Option<Vec<String>>{
-    if items.is_empty()||width<24{return None;}
+    if items.is_empty()||width<24||items.iter().any(|(_,_,metric,_)|*metric==Metric::Loss){return None;}
     // CPU/RAM are measurements, not waiting operations. Use a straight
     // proportional track and exact value in a single compact row.
     let gap=4;
@@ -374,8 +378,8 @@ pub(super) fn render(styled:&str,width:usize,structured:bool)->String{
         if is_title&&first_title&&!is_table_header(line)&&display_width(line.trim())<=width.saturating_sub(3){
             out.extend(headline(line,width));
             first_title=false;
-        }else if next_rule{
-            out.push(Role::Title.paint(line.trim()));
+        }else if is_title&&!is_table_header(line)&&display_width(line.trim())<=width.saturating_sub(2){
+            out.push(format!("{}{HEADING}{}{RESET}",background(COMPACT_TITLE_RGB),line.trim()));
             first_title=false;
         }else{
             out.push(lines[i].to_owned());

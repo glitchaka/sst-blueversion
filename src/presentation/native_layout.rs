@@ -41,6 +41,14 @@ pub(in crate::presentation) fn semantic_components(screen:&vt100::Screen)->Vec<R
                 }
                 continue;
             }
+            if rgb==super::COMPACT_TITLE_RGB||rgb==super::NUMERIC_FOLIO_RGB{
+                let start=col;while col<cols&&surface(row,col)==Some(rgb){col+=1;}
+                marks.push(ReportGraphic{row,rows:1,start,end:col,kind:if rgb==super::COMPACT_TITLE_RGB{13}else{28},ratio:0.,tone:0});continue;
+            }
+            if let Some(ratio)=super::decode_threshold_marker(rgb){
+                let start=col;while col<cols&&surface(row,col)==Some(rgb){col+=1;}
+                if col-start>=5{marks.push(ReportGraphic{row,rows:1,start,end:col,kind:29,ratio,tone:if ratio>=super::LOSS_CRITICAL_PERCENT/100.{2}else{0}});}continue;
+            }
             if rgb==super::NAV_ACTION_RGB {
                 let start=col;while col<cols&&surface(row,col)==Some(rgb){col+=1;}
                 marks.push(ReportGraphic{row,rows:1,start,end:col,kind:27,ratio:0.,tone:0});continue;
@@ -67,7 +75,8 @@ pub(in crate::presentation) fn semantic_components(screen:&vt100::Screen)->Vec<R
                 let start=col;
                 while col<cols&&surface(row,col)==Some(rgb){col+=1;}
                 if col-start>=7 {
-                    marks.push(ReportGraphic{row,rows:1,start,end:col,kind:if rgb==super::METADATA_TAB_RGB{20}else{21},ratio:0.,tone:0});
+                    if rgb==super::METADATA_TAB_RGB{marks.push(ReportGraphic{row,rows:1,start,end:col,kind:20,ratio:0.,tone:0});}
+                    else{marks.push(ReportGraphic{row,rows:1,start,end:(start+2).min(col),kind:30,ratio:0.,tone:0});}
                 }
                 continue;
             }

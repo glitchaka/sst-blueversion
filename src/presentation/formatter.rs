@@ -99,7 +99,7 @@ impl Metric {
         let (warning, critical) = match self {
             Self::Cpu => (25.0,50.0),
             Self::Utilization => (75.0,90.0),
-            Self::Loss => (0.1,5.0),
+            Self::Loss => (0.1,LOSS_CRITICAL_PERCENT),
         };
         if value >= critical || (self == Self::Cpu && previous.is_some_and(|old|value-old >= 25.0)) { Role::Failure }
         else if value >= warning { Role::Warning } else { Role::Value }
@@ -1563,7 +1563,7 @@ pub fn monitor_table(buffer:&mut String,headers:&[&str],records:&[MonitorRecord]
             let part=shorten(value,sizes[i]);
             let blank=" ".repeat(sizes[i].saturating_sub(display_width(&part)));
             if numeric[i]{row.push_str(&blank);}
-            if style.state_column(i)&&part==value{row.push_str(&paint_state_cell(&part,tone));}
+            if !record.selected&&style.state_column(i)&&part==value{row.push_str(&paint_state_cell(&part,tone));}
             else{row.push_str(tone);row.push_str(&part);row.push_str(RESET);}
             if !numeric[i]{row.push_str(&blank);}
         }
@@ -1678,9 +1678,10 @@ pub fn browse_records_with_details(
             }else{
                 monitor_row(&mut out,&format!("  {title}"),width,HEADING,SURFACE_HEAD);
                 let folio=if values.is_empty(){"0 / 0".to_owned()}else{format!("{} / {}",selected+1,values.len())};
-                if width>=display_width(&folio)+5{
-                    out.push_str("  ");out.push_str(&background(NAV_FOLIO_RGB));out.push_str("  ");out.push_str(RESET);
-                    out.push(' ');out.push_str(&Role::Label.paint(&folio));out.push_str("\r\n");
+                if !values.is_empty()&&width>=display_width(&folio)+5{
+                    let position=format!("{:02}",selected+1);
+                    out.push_str(&background(NUMERIC_FOLIO_RGB));out.push_str(HEADING);out.push_str(&position);out.push_str(RESET);
+                    out.push_str("  ");out.push_str(&Role::Label.paint(&format!("/ {} registros",values.len())));out.push_str("\r\n");
                 }else{monitor_row(&mut out,&folio,width,LABEL,SURFACE);}
                 if inspected {
                     let lines=detail_lines(details.and_then(|d|d.get(selected)).map(String::as_str).unwrap_or(""),width);
@@ -1874,6 +1875,15 @@ impl ExpandableFields {
 pub(super) const NAV_FOLIO_RGB:(u8,u8,u8)=(18,229,1);
 pub(super) const NAV_SELECTED_RGB:(u8,u8,u8)=(18,229,2);
 pub(super) const NAV_ACTION_RGB:(u8,u8,u8)=(18,229,3);
+pub(super) const COMPACT_TITLE_RGB:(u8,u8,u8)=(18,229,4);
+pub(super) const NUMERIC_FOLIO_RGB:(u8,u8,u8)=(18,229,5);
+// Existing operational critical threshold for packet loss, not a fabricated
+// sensor or link-specific limit. The value is printed beside the scale.
+pub(super) const LOSS_CRITICAL_PERCENT:f32=5.0;
+pub(super) fn threshold_marker(value:f32)->(u8,u8,u8){(18,231,value.round().clamp(0.,100.) as u8)}
+pub(super) fn decode_threshold_marker(rgb:(u8,u8,u8))->Option<f32>{
+    (rgb.0==18&&rgb.1==231&&rgb.2<=100).then_some(f32::from(rgb.2)/100.)
+}
 pub(super) fn proportion_marker(ratio:f32)->(u8,u8,u8){(18,230,(ratio.clamp(0.,1.)*100.).round() as u8)}
 pub(super) fn decode_proportion_marker(rgb:(u8,u8,u8))->Option<f32>{
     (rgb.0==18&&rgb.1==230&&rgb.2<=100).then_some(f32::from(rgb.2)/100.)
