@@ -1,12 +1,12 @@
 SST Windows release CI report
-Source commit: 7fff197b14c030354c168f198070e06479bf1d77
-Run: https://github.com/glitchaka/sst-blueversion/actions/runs/47161556273
-Recorded UTC: 2026-12-03 17:27:47Z
+Source commit: 8632fa481e07393ea20d55649ed4f677a1865b7e
+Run: https://github.com/glitchaka/sst-blueversion/actions/runs/47178857767
+Recorded UTC: 2026-12-03 19:05:18Z
 Compile: success
-Rust tests: failure
-Software GUI startup: skipped
-Packaging: skipped
+Rust tests: success
+Software GUI startup: success
+Packaging: success
 Compiler log tail:
     Updating crates.io index
    Compiling sst v0.1.15-blue.6 (D:\a\sst-blueversion\sst-blueversion)
-    Finished `release` profile [optimized] target(s) in 3m 45s
+    Finished `release` profile [optimized] target(s) in 6m 14s
