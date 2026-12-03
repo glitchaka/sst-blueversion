@@ -139,3 +139,10 @@ No se acepta la composición mostrada. Eliminar la división inferida que atravi
 La compilación exclusiva 46318812854 detectó una importación DNS sin uso (corregida en 8272e8c); también se corrigió el dispatcher CSV (956e686). Segunda compilación exclusiva: https://github.com/glitchaka/sst-blueversion/actions/runs/46319142802. No constituye validación funcional ni publicación.
 
 Bloqueo de reset integral TCP/IP: la documentación oficial de Microsoft describe `netsh int ip reset` como restablecimiento de parámetros TCP/IP y DHCP, con reinicio; también documenta la coexistencia de configuración de registro y NetIO. No se ha identificado una API pública documentada que reproduzca integralmente esta operación sin el ejecutable. Las APIs de IP Helper para direcciones, rutas e interfaces no prueban equivalencia. No sustituir el reset por limpieza de cachés, renovación DHCP, cambios de interfaz, una implementación parcial ni borrado de claves. No se ha ejecutado ninguna operación de restablecimiento. Referencias: https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/reset-tcp-ip-net-shell y https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/ip-default-gateway-settings-assigned-incorrectly.
+
+## Corrección de presentación — 3 de diciembre
+
+- Normalización central de CRLF y CRCRLF para informes humanos, sin alterar datos de máquina ni protocolos VT.
+- Inspector compartido de registros con navegación, folio real y detalle íntegro; `sys events` utiliza la misma vista y conserva texto/XML explícito. Las tablas extensas elegibles se abren en el visor común sin llenar el historial.
+- Diagnóstico de conflictos IPv4 con resumen de observaciones, diferenciación de ausencia de datos y ausencia de conflictos observados; JSON preservado.
+- El flujo oficial incorpora capturas de eventos, detalle y conflictos. La captura automática no equivale a aceptación visual integral; pendiente confirmar el resultado de publicación de blue.3.
