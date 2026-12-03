@@ -1,28 +1,27 @@
 {
   "schema": 1,
-  "version": "0.1.15-blue.3",
+  "version": "0.1.15-blue.4",
   "channel": "blue",
-  "published_at": "2026-12-03T14:52:30.8352085+00:00",
-  "asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.3/sst.exe",
-  "sha256": "4d4fabac5d209cda31f7f203e08067cb7294d374c8d1351130eac55ee7e01c14",
-  "size": 64184832,
-  "updater_asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.3/sst-updater.exe",
-  "updater_sha256": "7feb9b1edd1b1cc107cfc2612b5acb4fc0dc6abf95ce6da2710d58704a3db501",
+  "published_at": "2026-12-03T16:32:28.7748812+00:00",
+  "asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.4/sst.exe",
+  "sha256": "cf7df83eb34ae002c5e43eb722b0806143ab9aa27fa03dba7266867d08106592",
+  "size": 64171520,
+  "updater_asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.4/sst-updater.exe",
+  "updater_sha256": "ca92aaa052d91f198041785727f29be31ad6718f9a8dc8d033be32d44a8998da",
   "updater_size": 433664,
   "changes": [
-    "Formatter compartido: normalización de saltos de línea Windows en informes humanos, sin alterar CSV/JSON/XML ni los protocolos de terminal.",
-    "Visor común para registros extensos elegibles, con navegación, folio real e inspección de detalle.",
-    "`sys events`: vista compacta de fecha, nivel, ID, origen y descripción; Enter abre el registro íntegro.",
-    "`notsh conflicts`: resumen de observaciones ARP y separación explícita entre falta de datos y ausencia de conflictos observados.",
-    "Evidencia visual de eventos, detalle y conflictos incorporada al flujo de publicación.",
-    "Sin cambios en isla, fondo ni logotipo."
+    "Transferencia: progreso segmentado del kit compartido, con relleno proporcional desde la izquierda y desaparición al concluir; no se reutiliza la marca angular de selección.",
+    "Escalas lineales compartidas ancladas a la izquierda.",
+    "Clic simple no selecciona una celda; selección vacía eliminada y coordenadas antiguas invalidadas al cambiar la salida activa.",
+    "Visor compartido reconoce tablas sin título y cabeceras con unidades de tasas; se conservan registros completos.",
+    "Sin cambios de isla, fondo ni logotipo."
   ],
   "setup": {
-    "name": "SST-Setup-0.1.15-blue.3.exe",
-    "url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.3/SST-Setup-0.1.15-blue.3.exe",
-    "sha256": "87a61d01e20f0b3594e4cb83f316aaf9ea49257094fc221141df8d64c8efccaf",
-    "size": 73374351,
+    "name": "SST-Setup-0.1.15-blue.4.exe",
+    "url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.4/SST-Setup-0.1.15-blue.4.exe",
+    "sha256": "52b69858aff699d7add5bf9c6ff0af9fbad11a410f18d381bdef93e4a1fa6c29",
+    "size": 73361038,
     "single_use": true,
-    "package_id": "14bb28be9ce0e77f5379f566407595fb"
+    "package_id": "b06d485edbf9708bc964e3d81c287dd6"
   }
 }
