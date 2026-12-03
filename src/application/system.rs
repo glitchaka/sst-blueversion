@@ -666,7 +666,9 @@ fn users(args: &[String]) -> anyhow::Result<CommandOutput> {
                 out.push_str("user,enabled,locked,comment\n");
                 for r in rows{writeln!(out,"{},{},{},{}",crate::support::csv::escape(&r.user),r.enabled,r.locked,crate::support::csv::escape(&r.comment))?;}
             }else{
-                writeln!(out,"CUENTAS DE USUARIO\nOrigen: {scope}\nCuentas: {}\n",rows.len())?;
+                let enabled=rows.iter().filter(|r|r.enabled).count();
+                let locked=rows.iter().filter(|r|r.locked).count();
+                writeln!(out,"CUENTAS DE USUARIO\nOrigen: {scope}\nHabilitadas: {enabled}/{}\nDeshabilitadas: {} · Bloqueadas: {locked}\n",rows.len(),rows.len()-enabled)?;
                 let width=rows.iter().map(|r|r.user.chars().count()).max().unwrap_or(7).max(7);
                 writeln!(out,"{:<width$}  {:<14}  {:<11}  COMENTARIO","USUARIO","ESTADO","BLOQUEADA")?;
                 for r in rows{

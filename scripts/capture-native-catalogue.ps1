@@ -88,6 +88,21 @@ try {
     Command 'clear'
     Command 'notsh conflicts --seconds 1' 3
     Capture '09-conflictos'
+    Command 'config palette cyberpunk'
+    Command 'clear'
+    Command 'sys users'
+    Capture '10-usuarios-cyberpunk'
+    Command 'clear'
+    Command 'notsh http'
+    Capture '11-ayuda-http'
+    Command 'clear'
+    Command 'guide' 4
+    Capture '12-guide-areas'
+    $shell.SendKeys('{ENTER}')
+    Start-Sleep -Seconds 2
+    Capture '13-guide-comandos'
+    $shell.SendKeys('q')
+    Start-Sleep -Seconds 1
 } finally {
     if($process -and -not $process.HasExited){Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue}
 }

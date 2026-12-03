@@ -1293,6 +1293,10 @@ fn render_monitor_screen(
             tui_style::shorten(warning, width.saturating_sub(9)),
         ));
     }
+    // Only observed remote devices contribute to the response ratio.
+    let remote=display_rows.iter().filter(|(_,r)|r.discovery!="local").count();
+    let responding=display_rows.iter().filter(|(id,r)|r.discovery!="local"&&misses.get(id).copied().unwrap_or(0)==0).count();
+    if remote>0{overview.push_str(&format!("\nEquipos con respuesta: {responding}/{remote}"));}
     screen.section(&format!("RED EN VIVO   /   {network}"), &overview);
 
     let max_hosts = height.saturating_sub(17).saturating_div(2).clamp(1, 9);
