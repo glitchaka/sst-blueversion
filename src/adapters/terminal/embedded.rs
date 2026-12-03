@@ -185,7 +185,7 @@ impl EmbeddedSession {
                                     let mode=Formatter::mode(&command,true);
                                     let interrupt=io::interrupt_flag();
                                     let force_abort=io::force_abort_flag();
-                                    let viewed=result.status==0&&Formatter::browse_large_report(
+                                    let viewed=result.status==0&&crate::presentation::formatter::browse_large_report(
                                         &result.stdout,&result.stderr,mode,height,
                                         &crate::adapters::terminal::CrosstermTerminalFactory,
                                         &||interrupt.load(Ordering::SeqCst)||force_abort.load(Ordering::SeqCst))?;
