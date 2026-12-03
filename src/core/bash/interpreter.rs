@@ -2388,6 +2388,7 @@ impl Interpreter {
             execution?
         } else if let Some(result) = if self.env.option_enabled("interactive")
             && self.capture_output_depth == 0
+            && !csv_output
             && command.redirects.is_empty()
             && local_stdin.is_none()
         {

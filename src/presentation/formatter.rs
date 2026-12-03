@@ -134,6 +134,15 @@ fn report_text(text: &str) -> std::borrow::Cow<'_, str> {
     if clean.contains('\x1b') { Cow::Borrowed(text) } else { clean }
 }
 
+/// Normalize native Windows CRLF and CRCRLF only for complete human reports.
+/// Bare carriage returns are cursor updates and remain untouched.
+fn normalize_report_newlines(text:std::borrow::Cow<'_,str>)->std::borrow::Cow<'_,str>{
+    if text.contains(['\x1b','\0','\u{8}'])||!text.contains("\r\n"){return text;}
+    static ENDING:std::sync::OnceLock<regex::Regex>=std::sync::OnceLock::new();
+    let re=ENDING.get_or_init(||regex::Regex::new(r"\r+\n").expect("line ending pattern"));
+    std::borrow::Cow::Owned(re.replace_all(&text,"\n").into_owned())
+}
+
 /// ANSI art and ordinary terminal protocols retain their original bytes.
 fn metadata_sidecar(text:&str)->String {
     if !text.contains("\x1b[48;2;") || text.contains('\0') {return text.to_owned();}
@@ -191,9 +200,7 @@ impl Formatter {
         let clean = report_text(stdout);
         // Native Windows tools normally emit CRLF. Normalize only line endings,
         // never a standalone carriage return used by an interactive protocol.
-        let clean = if clean.contains(['\x1b', '\0', '\u{8}']) { clean } else if clean.contains("\r\n") {
-            std::borrow::Cow::Owned(clean.replace("\r\n", "\n"))
-        } else { clean };
+        let clean = normalize_report_newlines(clean);
         let kind=classify(&clean);
         let text = compose_text(&clean,cols,kind);
         FormattedOutput {
@@ -430,7 +437,7 @@ fn numbered_section(line:&str)->Option<&str>{
 fn status_label(label:&str)->bool{
     let key=label.trim().to_lowercase();
     matches!(key.as_str(),"estado"|"status"|"state"|"salud"|"health"|"resultado"|"result"|
-        "admin"|"administrativo"|"operativo"|"operational"|"enlace físico"|"enlace fisico"|
+        "nivel"|"level"|"severidad"|"severity"|"admin"|"administrativo"|"operativo"|"operational"|"enlace físico"|"enlace fisico"|
         "link state"|"conectado"|"connected"|"autorización efectiva"|"autenticación")
         ||key.starts_with("estado ")||key.starts_with("status ")
 }
@@ -1289,6 +1296,21 @@ mod tests {
     }
 
     #[test]
+    fn doubled_windows_newlines_do_not_bypass_report_layout() {
+        let input="EVENTOS\r\r\nOrigen: System\r\r\nEstado: CORRECTO\r\r\n";
+        let normal="EVENTOS\nOrigen: System\nEstado: CORRECTO\n";
+        let a=Formatter::present(input,"",80,OutputMode::Interactive);
+        let b=Formatter::present(normal,"",80,OutputMode::Interactive);
+        assert_eq!(a,b);
+        assert_eq!(Formatter::present(input,"",80,OutputMode::Machine).stdout,input);
+    }
+    #[test]
+    fn inspector_wraps_long_identifiers_without_discarding_characters(){
+        let raw="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        assert_eq!(detail_lines(raw,10).concat(),raw);
+        assert!(detail_lines(raw,10).iter().all(|s|display_width(s)<=8));
+    }
+    #[test]
     fn preserves_precoloured_terminal_data() {
         let ansi = "\x1b[31mError\x1b[0m\n";
         assert_eq!(decorate("sys info", ansi), ansi);
@@ -1513,8 +1535,20 @@ pub fn browse_records(
     terminal:&mut dyn crate::core::ports::TerminalSession,
     title:&str,headers:&[&str],values:&[Vec<String>],cancelled:&dyn Fn()->bool,
 )->anyhow::Result<()>{
+    browse_records_with_details(terminal,title,headers,values,None,cancelled)
+}
+
+/// Shared record inspector. Details retain every source line; the table
+/// and the inspection view occupy the same viewport, never the scrollback.
+pub fn browse_records_with_details(
+    terminal:&mut dyn crate::core::ports::TerminalSession,
+    title:&str,headers:&[&str],values:&[Vec<String>],details:Option<&[String]>,cancelled:&dyn Fn()->bool,
+)->anyhow::Result<()>{
     use crate::core::ports::TerminalKey;
     use std::time::Duration;
+    anyhow::ensure!(details.is_none_or(|d|d.len()==values.len()),"Datos de inspección inconsistentes");
+    let mut inspected=false;
+    let mut detail_offset=0usize;
     let mut selected=0usize;
     let mut offset=0usize;
     let mut previous_size=None;
@@ -1542,20 +1576,52 @@ pub fn browse_records(
                     out.push_str("  ");out.push_str(&background(NAV_FOLIO_RGB));out.push_str("  ");out.push_str(RESET);
                     out.push(' ');out.push_str(&Role::Label.paint(&folio));out.push_str("\r\n");
                 }else{monitor_row(&mut out,&folio,width,LABEL,SURFACE);}
-                let end=offset.saturating_add(capacity).min(values.len());
-                let records=values[offset..end].iter().enumerate().map(|(i,row)|MonitorRecord{
-                    values:row.clone(),selected:offset+i==selected,previous:None,
-                }).collect::<Vec<_>>();
-                monitor_table(&mut out,headers,&records,width,records.len());
-                monitor_row(&mut out,"↑↓ Mover · PgUp/PgDn · Esc Salir",width,LABEL,SURFACE);
+                if inspected {
+                    let lines=detail_lines(details.and_then(|d|d.get(selected)).map(String::as_str).unwrap_or(""),width);
+                    let body=capacity.max(1);
+                    detail_offset=detail_offset.min(lines.len().saturating_sub(body));
+                    monitor_row(&mut out,&format!("  DETALLE   Líneas {}–{} / {}",detail_offset+1,(detail_offset+body).min(lines.len()),lines.len()),width,HEADING,SURFACE_ALT);
+                    for line in lines.iter().skip(detail_offset).take(body){
+                        if let Some((key,value))=field_parts(line){
+                            let label=format!("  {key}: ");
+                            monitor_cells(&mut out,&[(&label,Role::Label),(value,Role::Detail)],width,SURFACE);
+                        }else{
+                            monitor_row(&mut out,line,width,DETAILS,SURFACE);
+                        }
+                    }
+                    monitor_row(&mut out,"↑↓ / PgUp/PgDn · Enter/Esc Volver · q Salir",width,LABEL,SURFACE);
+                }else{
+                    let end=offset.saturating_add(capacity).min(values.len());
+                    let records=values[offset..end].iter().enumerate().map(|(i,row)|MonitorRecord{
+                        values:row.clone(),selected:offset+i==selected,previous:None,
+                    }).collect::<Vec<_>>();
+                    monitor_table(&mut out,headers,&records,width,records.len());
+                    let hint=if details.is_some(){"↑↓ Mover · PgUp/PgDn · Enter Detalle · Esc Salir"}else{"↑↓ Mover · PgUp/PgDn · Esc Salir"};
+                    monitor_row(&mut out,hint,width,LABEL,SURFACE);
+                }
                 if out.ends_with("\r\n"){out.truncate(out.len()-2);}
             }
             terminal.clear()?;terminal.write(&out)?;terminal.flush()?;dirty=false;
         }
         let Some(key)=terminal.poll_key(Duration::from_millis(100))? else{continue;};
         let last=values.len().saturating_sub(1);
+        if inspected{
+            match key{
+                TerminalKey::Char('q'|'Q')=>break,
+                TerminalKey::Enter|TerminalKey::Escape=>{inspected=false;detail_offset=0;},
+                TerminalKey::Up=>detail_offset=detail_offset.saturating_sub(1),
+                TerminalKey::Down=>detail_offset=detail_offset.saturating_add(1),
+                TerminalKey::PageUp=>detail_offset=detail_offset.saturating_sub(capacity.max(1)),
+                TerminalKey::PageDown=>detail_offset=detail_offset.saturating_add(capacity.max(1)),
+                TerminalKey::Home=>detail_offset=0,
+                TerminalKey::End=>detail_offset=usize::MAX,
+                _=>continue,
+            }
+            dirty=true;continue;
+        }
         match key{
             TerminalKey::Escape|TerminalKey::Char('q'|'Q')=>break,
+            TerminalKey::Enter if details.is_some()&&!values.is_empty()=>{inspected=true;detail_offset=0;},
             TerminalKey::Up=>selected=selected.saturating_sub(1),
             TerminalKey::Down=>selected=selected.saturating_add(1).min(last),
             TerminalKey::PageUp=>selected=selected.saturating_sub(capacity.max(1)),
@@ -1567,6 +1633,26 @@ pub fn browse_records(
         dirty=true;
     }
     Ok(())
+}
+
+fn detail_lines(text:&str,width:usize)->Vec<String>{
+    // Do not shorten evidence. Break long unspaced paths and identifiers at
+    // character boundaries, retaining their complete contents in the inspector.
+    let limit=width.saturating_sub(2).max(1);
+    let mut rows=Vec::new();
+    for line in text.lines(){
+        let mut row=String::new();
+        for c in line.chars(){
+            let c=if c=='\t'{' '}else if c.is_control(){'�'}else{c};
+            if !row.is_empty()&&display_width(&row)+display_width(&c.to_string())>limit{
+                rows.push(std::mem::take(&mut row));
+            }
+            row.push(c);
+        }
+        rows.push(row);
+    }
+    if rows.is_empty(){rows.push("Sin detalle disponible".to_owned());}
+    rows
 }
 
 /// Semantic component transport. These reserved surfaces encode layout roles,

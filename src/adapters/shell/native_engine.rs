@@ -840,6 +840,16 @@ impl ShellCommandHost for WindowsShellHost {
         cwd: &Path,
         stdin: Option<&[u8]>,
     ) -> Result<Option<ExecutionResult>> {
+        // Event records use the same compact inspector as other native snapshots.
+        // An explicit text/XML format, help or list request stays captured.
+        if name=="sys" && args.first().is_some_and(|v|v=="events")
+            && !args.iter().any(|v|matches!(v.as_str(),"--format"|"--logs"|"--publishers"|"--help"|"-h"|"--csv"|"--json"))
+            && stdin.is_none() && crate::adapters::terminal::io::output_sender().is_some(){
+            let result=crate::application::system::events_live(&args[1..],
+                &crate::adapters::terminal::CrosstermTerminalFactory,
+                &||self.interrupt.load(Ordering::SeqCst)||self.force_abort.load(Ordering::SeqCst))?;
+            return Ok(Some(ExecutionResult::from_parts(result.stdout,result.stderr,result.status)));
+        }
         // Native snapshot viewer is restricted to foreground terminal calls.
         if matches!(name,"net"|"notsh") && args.first().is_some_and(|v|matches!(v.as_str(),"connections"|"established"))
             && stdin.is_none() && crate::adapters::terminal::io::output_sender().is_some()

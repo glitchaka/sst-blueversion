@@ -1338,12 +1338,83 @@ mod driver_csv_regression {
     }
 }
 
+/// A read-only interactive projection of the same Event Log query.
+/// Full text remains available in the common inspector and via explicit
+/// --format text/xml or redirection. Unknown source layouts fall back intact.
+pub(crate) fn events_live(args:&[String],factory:&dyn TerminalFactory,cancelled:&dyn Fn()->bool)->anyhow::Result<CommandOutput>{
+    let mut result=events(args)?;
+    if result.status!=0||result.stdout.trim().is_empty()||!result.stderr.trim().is_empty(){return Ok(result);}
+    let Some((values,details))=event_records(&result.stdout)else{return Ok(result);};
+    if values.is_empty(){return Ok(result);}
+    let mut terminal=factory.alternate_screen()?;
+    crate::presentation::formatter::browse_records_with_details(terminal.as_mut(),"REGISTRO DE EVENTOS",
+        &["FECHA UTC","NIVEL","ID","ORIGEN","DESCRIPCIÓN"],&values,Some(&details),cancelled)?;
+    result.stdout.clear();
+    Ok(result)
+}
+fn event_records(text:&str)->Option<(Vec<Vec<String>>,Vec<String>)>{
+    static RECORD:std::sync::OnceLock<regex::Regex>=std::sync::OnceLock::new();
+    let record=RECORD.get_or_init(||regex::Regex::new(r"(?i)^(?:event|evento)\[\d+\]:?\s*$").expect("event index"));
+    let mut blocks:Vec<Vec<String>>=Vec::new();
+    for line in text.lines(){
+        let line=line.trim_end_matches('\r');
+        if record.is_match(line.trim()){blocks.push(vec![line.to_owned()]);}
+        else if let Some(block)=blocks.last_mut(){block.push(line.to_owned());}
+        else if !line.trim().is_empty(){return None;}
+    }
+    if blocks.is_empty(){return None;}
+    let mut values=Vec::new();let mut details=Vec::new();
+    for block in blocks{
+        let mut fields=std::collections::HashMap::new();
+        let mut message=Vec::new();
+        let mut description=false;
+        for line in block.iter().skip(1){
+            if description{message.push(line.trim());continue;}
+            if let Some((k,v))=line.trim().split_once(':'){
+                let k=k.trim().to_lowercase();
+                if matches!(k.as_str(),"description"|"descripción"|"descripcion"){
+                    description=true;
+                    if !v.trim().is_empty(){message.push(v.trim());}
+                }else{fields.insert(k,v.trim());}
+            }
+        }
+        let get=|keys:&[&str]|keys.iter().find_map(|k|fields.get(*k).copied()).filter(|v|!v.is_empty()).unwrap_or("—");
+        let date=get(&["date","fecha","time created"]);
+        let id=get(&["event id","id de evento","id. de evento","id del evento","identificador de evento"]);
+        let provider=get(&["source","origen","fuente","provider","proveedor"]);
+        let level=get(&["level","nivel"]);
+        if [date,id,provider,level].iter().all(|v|*v=="—"){return None;}
+        let short_date=if date.as_bytes().get(10)==Some(&b'T')&&date.as_bytes().get(19)==Some(&b'.')&&date.ends_with('Z'){
+            date.get(..19).unwrap_or(date)
+        }else{date};
+        let summary=message.iter().copied().find(|v|!v.is_empty()).unwrap_or("—");
+        values.push(vec![short_date.replace('T'," "),level.to_owned(),id.to_owned(),provider.to_owned(),summary.to_owned()]);
+        details.push(block.join("\n"));
+    }
+    Some((values,details))
+}
+
+#[cfg(test)]
+mod event_report_tests{
+    use super::event_records;
+    #[test]
+    fn retains_complete_event_messages(){
+        let text="Event[0]:\r\r\n  Date: 2026-12-03T09:32:28.1510000Z\r\r\n  Event ID: 16\r\r\n  Source: Kernel-General\r\r\n  Level: Información\r\r\n  Description:\r\r\nPrimera línea\r\r\nDetalle: completo\r\r\nEvent[1]:\r\r\n  Event ID: 42\r\r\n  Level: Error\r\r\n  Description:\r\r\nSegundo registro\r\r\n";
+        let (rows,details)=event_records(text).unwrap();
+        assert_eq!(rows.len(),2);
+        assert_eq!(rows[0][2],"16");
+        assert_eq!(rows[0][4],"Primera línea");
+        assert!(details[0].contains("Detalle: completo"));
+        assert!(details[1].contains("Segundo registro"));
+    }
+}
+
 fn events(args: &[String]) -> anyhow::Result<CommandOutput> {
     if args.iter().any(|arg| matches!(arg.as_str(), "-h" | "--help")) {
         return Ok(CommandOutput::ok(
             "sys events — consulta Windows Event Log\n\
              uso:\n\
-               sys events                       últimos 20 eventos de System\n\
+               sys events                       últimos 20 eventos de System; Enter: detalle\n\
                sys events Application           últimos eventos de Application\n\
                sys events --log Security        selecciona un log\n\
                sys events --count 50            cantidad (1..500)\n\
