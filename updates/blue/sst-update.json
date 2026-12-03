@@ -1,27 +1,27 @@
 {
   "schema": 1,
-  "version": "0.1.15-blue.5",
+  "version": "0.1.15-blue.6",
   "channel": "blue",
-  "published_at": "2026-12-03T17:02:49.6751387+00:00",
-  "asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.5/sst.exe",
-  "sha256": "a043cb2d3429aeddb8c1881ede0de8aa3be2741fa88968a13b564f78f7c56231",
-  "size": 64230912,
-  "updater_asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.5/sst-updater.exe",
-  "updater_sha256": "46713cd0f9b843975425723df7a25668bfef7e1c84b4321fa0701a37a658a121",
+  "published_at": "2026-12-03T19:03:37.4437000+00:00",
+  "asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.6/sst.exe",
+  "sha256": "b2b7997beab536f95fb66a2624bbcdf3a2a70d27fd2e161ef6adced541317d54",
+  "size": 64326656,
+  "updater_asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.6/sst-updater.exe",
+  "updater_sha256": "f2f5a6f250b094622de4adc618f5140bd6bf3cb064b9cd67a6f3b05a97ab38e6",
   "updater_size": 433664,
   "changes": [
-    "Progreso segmentado reservado a upgrade de SST y paquetes. Las descargas ordinarias conservan su componente propio.",
-    "Formatter: roles distintos para navegación, fila activa, acciones de teclado, estados, bloqueos y proporciones reales. CPU/RAM conservan escalas lineales.",
-    "Superficies derivadas de paleta; tabla de red compartida y resumen real de cuentas.",
-    "Ayuda HTTP y tratamiento del registro IPListen ausente.",
-    "Capturas adicionales de usuarios, ayuda HTTP y Guide."
+    "Componentes compartidos entre catálogo y consola: fila activa, selector de opciones, sugerencias y cursor.",
+    "Radial de carga real de módulo Guide; anillo de procesamiento independiente.",
+    "Umbral visible de pérdida de paquetes, folio numérico, título compacto y evidencia en el renderer de informes.",
+    "Corrección de colisión entre marcadores de inspección y proporción; selección de registros sin geometrías fragmentadas.",
+    "Sin cambios de isla, fondo o logotipo. Progreso segmentado exclusivamente upgrade."
   ],
   "setup": {
-    "name": "SST-Setup-0.1.15-blue.5.exe",
-    "url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.5/SST-Setup-0.1.15-blue.5.exe",
-    "sha256": "6978e6aaa06d2fe323d5bcc0f66dd211d07c1a993e6d237fe8155b0b56dc4bad",
-    "size": 73420431,
+    "name": "SST-Setup-0.1.15-blue.6.exe",
+    "url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.6/SST-Setup-0.1.15-blue.6.exe",
+    "sha256": "10411a7a1ae39171f54bbbd3fc07202c17d38a469fed990ef925189eb034933a",
+    "size": 73516175,
     "single_use": true,
-    "package_id": "ebaa0c68c107221a39498db7df09960d"
+    "package_id": "2663d6c7334a18a069cf0ba051d3ef24"
   }
 }
