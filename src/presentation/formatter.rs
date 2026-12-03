@@ -205,7 +205,7 @@ impl Formatter {
         let text = compose_text(&clean,cols,kind);
         FormattedOutput {
             stdout:if kind==LayoutKind::Reference{text}else{report_layout::render(&text,width,kind!=LayoutKind::Plain)},
-            stderr:report_layout::render(&Self::diagnostic(&stderr.replace("\r\n","\n")),width,true),
+            stderr:report_layout::render(&Self::diagnostic(&normalize_report_newlines(report_text(stderr))),width,true),
         }
     }
     /// Only completed human-readable output can acquire a reading anchor.
@@ -303,6 +303,8 @@ fn is_machine_or_shell_command(command: &str) -> bool {
         || command.split_whitespace().any(|part| matches!(
             part, "--json" | "--csv" | "--plain" | "--stdout" | "--xml" | "-j"
         ))
+        || command.split_whitespace().collect::<Vec<_>>().windows(2)
+            .any(|w|w[0]=="--format"&&matches!(w[1],"xml"|"json"|"csv"|"text"))
 
 }
 
@@ -1305,6 +1307,17 @@ mod tests {
         assert_eq!(Formatter::present(input,"",80,OutputMode::Machine).stdout,input);
     }
     #[test]
+    fn large_snapshot_requires_complete_schema(){
+        let mut raw=String::from("CUENTAS\nOrigen: SAM\nCuentas: 20\n\nUSUARIO  ESTADO\n");
+        for i in 0..20{raw.push_str(&format!("usuario{i}  Habilitada\n"));}
+        let snapshot=table_snapshot(&raw,12).unwrap();
+        assert_eq!(snapshot.values.len(),20);
+        assert!(snapshot.details[19].contains("usuario19"));
+        assert!(snapshot.details[0].contains("Origen: SAM"));
+        assert!(table_snapshot(&raw,80).is_none());
+        assert!(table_snapshot(&(raw+"Una nota fuera de la tabla\n"),12).is_none());
+    }
+    #[test]
     fn inspector_wraps_long_identifiers_without_discarding_characters(){
         let raw="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         assert_eq!(detail_lines(raw,10).concat(),raw);
@@ -1527,6 +1540,62 @@ pub fn monitor_table(buffer:&mut String,headers:&[&str],records:&[MonitorRecord]
     for _ in records.len().min(row_budget)..row_budget{
         monitor_row(buffer,"",width,Role::Detail.ansi(),SURFACE);
     }
+}
+
+/// A complete flat record table, with optional title and explicit context.
+/// The viewer may only consume the entire report when its schema is proven:
+/// no multi-section reports, arbitrary prose, partial rows or trailing evidence.
+struct RecordSnapshot {
+    title:String,
+    headers:Vec<String>,
+    values:Vec<Vec<String>>,
+    details:Vec<String>,
+}
+fn table_snapshot(stdout:&str,height:usize)->Option<RecordSnapshot>{
+    if height<8 || stdout.contains(['\x1b','\0','\u{8}']){return None;}
+    let clean=normalize_report_newlines(std::borrow::Cow::Borrowed(stdout));
+    if clean.contains('\r'){return None;}
+    let lines=clean.lines().map(str::trim_end).filter(|s|!s.trim().is_empty()).collect::<Vec<_>>();
+    let index=lines.iter().position(|line|is_table_header(line)&&table_columns(line).len()>=2)?;
+    if index==0||index>8{return None;}
+    let title=lines[0].trim();
+    if !is_section_heading(title)||field_parts(title).is_some(){return None;}
+    let context=lines[1..index].iter().copied().filter(|s|!report_layout::underline(s)).collect::<Vec<_>>();
+    if context.iter().any(|s|field_parts(s).is_none()){return None;}
+    let cells=|s:&str|table_columns(s).into_iter().map(|(a,b)|s[a..b].trim().to_owned()).collect::<Vec<_>>();
+    let headers=cells(lines[index]);
+    if headers.len()>10||headers.len()<2{return None;}
+    // A route table needs its relationship graphic rather than a generic list.
+    if headers.iter().any(|h|matches!(h.as_str(),"GATEWAY"|"NEXT HOP"|"PUERTA DE ENLACE")){return None;}
+    let first=index+1+usize::from(lines.get(index+1).is_some_and(|s|report_layout::underline(s)));
+    let rows=lines.get(first..)?;
+    if rows.len()<=height.saturating_sub(4){return None;}
+    let mut values=Vec::with_capacity(rows.len());
+    let mut details=Vec::with_capacity(rows.len());
+    for row in rows{
+        if is_table_header(row)||report_layout::underline(row){return None;}
+        let data=cells(row);
+        if data.len()!=headers.len(){return None;}
+        let mut detail=context.join("\n");
+        if !detail.is_empty(){detail.push_str("\n\n");}
+        for (header,value) in headers.iter().zip(&data){
+            detail.push_str(header);detail.push_str(": ");detail.push_str(value);detail.push('\n');
+        }
+        details.push(detail);values.push(data);
+    }
+    Some(RecordSnapshot{title:title.to_owned(),headers,values,details})
+}
+
+/// Select a viewport-based list only for a verified, oversized snapshot.
+/// Raw data, short reports and multi-section reports retain normal rendering.
+pub fn browse_large_report(stdout:&str,stderr:&str,mode:OutputMode,height:u16,
+    factory:&dyn crate::core::ports::TerminalFactory,cancelled:&dyn Fn()->bool)->anyhow::Result<bool>{
+    if mode!=OutputMode::Interactive||!stderr.trim().is_empty(){return Ok(false);}
+    let Some(snapshot)=table_snapshot(stdout,usize::from(height))else{return Ok(false);};
+    let headers=snapshot.headers.iter().map(String::as_str).collect::<Vec<_>>();
+    let mut terminal=factory.alternate_screen()?;
+    browse_records_with_details(terminal.as_mut(),&snapshot.title,&headers,&snapshot.values,Some(&snapshot.details),cancelled)?;
+    Ok(true)
 }
 
 /// Browse a stable snapshot in the existing semantic table. Only actual

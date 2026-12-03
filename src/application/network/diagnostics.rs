@@ -346,6 +346,7 @@ impl NetworkDiagnosticsService {
             std::thread::sleep(Duration::from_millis(200));
         }
 
+        let observed_addresses=seen.len();
         let mut conflicts = seen
             .into_iter()
             .filter_map(|(ip, macs)| {
@@ -368,27 +369,25 @@ impl NetworkDiagnosticsService {
         }
 
         let mut out = format!(
-            "IP duplicate check: {samples} muestras durante {seconds}s\n"
+            "CONFLICTOS IPv4\nOrigen: observaciones ARP\nMuestras: {samples}\nVentana: {seconds} s\nDirecciones observadas: {observed_addresses}\nConflictos observados: {}\n",
+            conflicts.len()
         );
         if conflicts.is_empty() {
-            out.push_str(
-                "No se observó una IPv4 respondiendo con más de una MAC durante la ventana.\n",
-            );
-            out.push_str(
-                "Nota: esto no demuestra ausencia de conflicto; una caché ARP estable puede ocultar al segundo equipo. Para una IP sospechosa usa: net conflicts IP --seconds 10\n",
-            );
+            if observed_addresses==0{
+                out.push_str("Estado: SIN DATOS\nNota: no se observaron direcciones con una MAC durante la ventana.\n");
+            }else{
+                out.push_str("Resultado: Sin conflictos observados\nNota: una caché ARP estable puede ocultar otro equipo; no demuestra ausencia de conflicto.\n");
+            }
             return Ok(CommandOutput::ok(out));
         }
 
-        out.push_str("CONFLICTO        MACS OBSERVADAS\n");
+        out.push_str("Estado: ALERTA\n\nIP                MAC                  FABRICANTE / TIPO\n");
         for row in &conflicts {
-            out.push_str(&format!("{:<16} {}\n", row.ip, row.macs.join(", ")));
             for mac in &row.macs {
                 let identity = identify_mac(mac);
                 out.push_str(&format!(
-                    "                 {:<19} {}\n",
-                    mac,
-                    identity.vendor.as_deref().unwrap_or(&identity.scope)
+                    "{:<16}  {:<19}  {}\n",
+                    row.ip,mac,identity.vendor.as_deref().unwrap_or(&identity.scope)
                 ));
             }
         }

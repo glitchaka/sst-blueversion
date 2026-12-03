@@ -77,6 +77,17 @@ try {
     Command 'clear'
     Command 'sys'
     Capture '06-aqua'
+    Command 'clear'
+    Command 'sys events --count 20' 4
+    Capture '07-eventos-registros'
+    $shell.SendKeys('{ENTER}')
+    Start-Sleep -Seconds 2
+    Capture '08-eventos-detalle'
+    $shell.SendKeys('q')
+    Start-Sleep -Seconds 1
+    Command 'clear'
+    Command 'notsh conflicts --seconds 1' 3
+    Capture '09-conflictos'
 } finally {
     if($process -and -not $process.HasExited){Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue}
 }

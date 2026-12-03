@@ -179,17 +179,25 @@ impl EmbeddedSession {
                             let mut reading_report=false;
                             match engine.execute(&command) {
                                 Ok(result) => {
-                                    let width = worker_size.lock()
-                                        .unwrap_or_else(|e| e.into_inner()).0;
+                                    let (width,height) = *worker_size.lock()
+                                        .unwrap_or_else(|e| e.into_inner());
                                     use crate::presentation::formatter::Formatter;
                                     let mode=Formatter::mode(&command,true);
-                                    let output=Formatter::present(&result.stdout,&result.stderr,width,mode);
-                                    if Formatter::readable_result(&output,mode) {
-                                        worker_display.report(&output.stdout,&output.stderr)?;
-                                        reading_report=true;
-                                    }else{
-                                        io::write(output.stdout.as_bytes())?;
-                                        io::write(output.stderr.as_bytes())?;
+                                    let interrupt=io::interrupt_flag();
+                                    let force_abort=io::force_abort_flag();
+                                    let viewed=result.status==0&&Formatter::browse_large_report(
+                                        &result.stdout,&result.stderr,mode,height,
+                                        &crate::adapters::terminal::CrosstermTerminalFactory,
+                                        &||interrupt.load(Ordering::SeqCst)||force_abort.load(Ordering::SeqCst))?;
+                                    if !viewed{
+                                        let output=Formatter::present(&result.stdout,&result.stderr,width,mode);
+                                        if Formatter::readable_result(&output,mode) {
+                                            worker_display.report(&output.stdout,&output.stderr)?;
+                                            reading_report=true;
+                                        }else{
+                                            io::write(output.stdout.as_bytes())?;
+                                            io::write(output.stderr.as_bytes())?;
+                                        }
                                     }
                                     if result.status == 0 {
                                         let normalized = command.split_whitespace().collect::<Vec<_>>().join(" ");
