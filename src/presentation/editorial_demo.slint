@@ -2,7 +2,7 @@ import { LinearScale, ThresholdScale, ProportionalReadout, ContinuityCell, Route
 import { AngularMark, CutFrame, Registration } from "graphic_kit.slint";
 import { AsymmetricHeader, SignalSlashes, FieldBracket, SteppedDivider } from "graphic_kit.slint";
 import { WarningTriangle, StateBadge } from "graphic_kit.slint";
-import { RadialTwenty, RingEight, ActivityScale, SegmentedProgress, IndeterminateWait, HatchedTransfer } from "graphic_kit.slint";
+import { RadialTwenty, RingEight, ActivityScale, SegmentedProgress, AngularTransfer, IndeterminateWait, HatchedTransfer } from "graphic_kit.slint";
 // SST native component catalogue. Each specimen is an isolated graphic at control scale.
 // No pictures, report covers, or changes to normal terminal rendering.
 export component EditorialDemo inherits Rectangle {
@@ -305,19 +305,18 @@ ActivityScale { x: 0px; y: 9px; width: parent.width; height: 26px; ratio: root.c
                 Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "19 / Transferencia angular"; color: root.selected == 0 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 0px; y: 21px; width: parent.width; height: 1px; background: root.selected == 0 ? root.acid : root.line; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
-AngularMark { x: 0px; y: 12px; width: parent.width - 42px; height: 18px;  ink: root.rail; outline: root.line; thickness: 1px; }
-AngularMark { x: 0px; y: 12px; width: max(1px, (parent.width - 42px) * root.progress / 100); height: 18px;  ink: root.acid; outline: transparent; thickness: 0px; }
+AngularTransfer { x: 0px; y: 12px; width: parent.width - 42px; height: 18px; ratio: root.progress / 100.0; ink: root.acid; track: root.rail; line: root.line; }
 Text { x: parent.width - 42px; y: 2px; width: 42px; height: 38px; text: root.progress + "%"; color: root.cream; font-family: "Cascadia Mono"; font-size: 13px; font-weight: 700; horizontal-alignment: right; vertical-alignment: center; overflow: elide; }
                 }
             }
-            // specimen 20 — Progreso segmentado
+            // specimen 20 — Progreso segmentado / upgrade
             Rectangle {
                 x: root.wide ? (parent.width + root.gap) / 3 * 1 : (parent.width + root.gap) / 2 * 1;
                 y: root.wide ? (parent.height + root.gap) / 2 * 0 : (parent.height + root.gap) / 3 * 0;
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "20 / Progreso segmentado"; color: root.selected == 1 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "20 / Progreso segmentado · upgrade"; color: root.selected == 1 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 0px; y: 21px; width: parent.width; height: 1px; background: root.selected == 1 ? root.acid : root.line; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 SegmentedProgress { x: 0px; y: 9px; width: parent.width - 40px; height: 24px; ratio: root.progress / 100.0; ink: root.mint; track: root.rail; }Text { x: parent.width - 40px; y: 5px; width: 40px; height: 32px; text: root.progress + "%"; color: root.cream; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 700; horizontal-alignment: right; vertical-alignment: center; overflow: elide; }

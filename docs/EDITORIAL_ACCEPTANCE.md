@@ -87,7 +87,7 @@ Los usos son criterios de aceptación, no afirmaciones de que todos estén imple
 | 17 Lectura proporcional | Magnitud normalizada con valor y referencia visibles. |
 | 18 Escala de actividad | Actividad medida en el tiempo o en un intervalo conocido. |
 | 19 Transferencia angular | Transferencia real, dirección o fase identificable. |
-| 20 Progreso segmentado | Operación con progreso determinado. |
+| 20 Progreso segmentado | Exclusivamente upgrade de SST o de paquetes, con progreso determinado. |
 | 21 Espera indeterminada | Operación real sin porcentaje disponible. |
 | 22 Continuidad y pérdidas | Conteos o secuencia observada, nunca cuadrados sin explicación. |
 | 23 Ruta / bifurcación | Relación real entre destinos y siguiente salto/interfaz. |
@@ -146,3 +146,7 @@ Bloqueo de reset integral TCP/IP: la documentación oficial de Microsoft describ
 - Inspector compartido de registros con navegación, folio real y detalle íntegro; `sys events` utiliza la misma vista y conserva texto/XML explícito. Las tablas extensas elegibles se abren en el visor común sin llenar el historial.
 - Diagnóstico de conflictos IPv4 con resumen de observaciones, diferenciación de ausencia de datos y ausencia de conflictos observados; JSON preservado.
 - El flujo oficial incorpora capturas de eventos, detalle y conflictos. La captura automática no equivale a aceptación visual integral; pendiente confirmar el resultado de publicación de blue.3.
+
+## Revisión editorial blue.5
+
+La instrucción del usuario reserva el progreso segmentado a `upgrade`. La operación de transferencia transporta su finalidad explícita; una instalación/descarga ordinaria no recibe segmentos. Navegación, fila de tabla, atajo, proporción real, estados y medidas conservan roles independientes. Se añadieron capturas de las pantallas de cuentas, ayuda HTTP y Guide. La aceptación visual integral exige inspeccionar las salidas reales, no contar capturas ni aprobar únicamente la compilación.
