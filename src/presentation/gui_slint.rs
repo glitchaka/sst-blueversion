@@ -170,8 +170,8 @@ const NERD_FONT_BYTES: &[u8] = crate::application::system::SST_TERMINAL_FONT_BYT
 slint::slint! {
     import { ConfigForm, ConfigField } from "config_form.slint";
     import { EditorialDemo } from "editorial_demo.slint";
-    import { AngularMark, CutFrame, Registration, FieldBracket, SteppedDivider, AsymmetricHeader } from "graphic_kit.slint";
-    import { RingEight, SegmentedProgress, IndeterminateWait, ActivityScale, HatchedTransfer, AngularTransfer } from "graphic_kit.slint";
+    import { AngularMark, CutFrame, Registration, FieldBracket, SteppedDivider, AsymmetricHeader, ActiveRecord, OptionSelector, SuggestionRow, InputCaret } from "graphic_kit.slint";
+    import { RingEight, RadialTwenty, SegmentedProgress, IndeterminateWait, ActivityScale, HatchedTransfer, AngularTransfer } from "graphic_kit.slint";
     import { WarningTriangle, StateBadge } from "graphic_kit.slint";
     import { LinearScale, ProportionalReadout, ContinuityCell, RouteBranch, RailFolio, CompactRule, MetadataTab } from "graphic_kit.slint";
     export struct CompletionItem { label: string, swatches: [color] }
@@ -353,6 +353,7 @@ slint::slint! {
         in property <float> transfer-height: 32.0;
         in property <bool> transfer-visible: false;
         in property <bool> wait-visible;
+        in property <bool> wait-module;
         in property <float> wait-x;
         in property <float> wait-y;
         in property <float> wait-size;
@@ -409,12 +410,17 @@ slint::slint! {
             }
 
             // Native paths are behind the actual glyph buffer, never over the text.
-            for mark in root.report-graphics : Rectangle {
+            for mark in root.report-graphics : ActiveRecord {
                 visible: !root.keygen-visible && root.demo-page == 0 && mark.kind == 22;
                 x: mark.x * 1px; y: mark.y * 1px;
                 width: mark.w * 1px; height: mark.h * 1px;
-                background: OutputTheme.track;
-                if mark.tone == 1 : Rectangle { x: 0px; y: 0px; width: min(3px,parent.width); height: parent.height; background: OutputTheme.accent; }
+                ink: OutputTheme.accent;
+            }
+            for mark in root.report-graphics : OptionSelector {
+                visible: !root.keygen-visible && root.demo-page == 0 && mark.kind == 25;
+                x: mark.x * 1px; y: mark.y * 1px;
+                width: mark.w * 1px; height: mark.h * 1px;
+                ink: OutputTheme.track; line: OutputTheme.rule;
             }
             for mark in root.report-graphics : StateBadge {
                 visible: !root.keygen-visible && root.demo-page == 0 && mark.kind == 4 && (mark.tone == 0 || mark.tone == 2);
@@ -451,12 +457,12 @@ slint::slint! {
                 image-fit: fill;
             }
 
-            if root.caret-visible && !root.keygen-visible && root.demo-page == 0: Rectangle {
+            if root.caret-visible && !root.keygen-visible && root.demo-page == 0: InputCaret {
                 x: root.caret-x * 1px;
                 y: root.caret-y * 1px;
                 width: 2px;
                 height: root.caret-height * 1px;
-                background: root.caret-tone;
+                ink: root.caret-tone;
             }
 
             for mark in root.report-graphics : Rectangle {
@@ -489,9 +495,6 @@ slint::slint! {
                 }
                 if mark.kind == 27 : CutFrame {
                     width: parent.width; height: parent.height; ink: transparent; outline: OutputTheme.accent; thickness: 1px;
-                }
-                if mark.kind == 25 : AngularMark {
-                    width: parent.width; height: parent.height; ink: OutputTheme.accent;
                 }
                 if mark.kind == 24 : RailFolio {
                     width: parent.width; height: parent.height;
@@ -630,11 +633,10 @@ slint::slint! {
             for item[i] in root.completion-items : Rectangle {
                 x: parent.row-inset; y: (i+1) * parent.line-height; width: max(0px, parent.width - 2 * parent.row-inset); height: parent.line-height;
                 background: transparent;
-                AngularMark { visible: root.completion-selected == root.completion-first + i; width: parent.width; height: parent.height; ink: OutputTheme.accent; }
-                Registration { visible: root.completion-selected == root.completion-first + i; width: parent.width; height: parent.height; outline: OutputTheme.accent; thickness: 1px; }
+                SuggestionRow { selected: root.completion-selected == root.completion-first + i; width: parent.width; height: parent.height; ink: OutputTheme.track; }
                 Text {
                     x: 8px; y: 0px; width: max(0px,parent.width - 16px - (item.swatches.length > 0 ? min(parent.width * 0.48, 148px) : 0px)); height: parent.height;
-                    text: item.label; color: root.completion-selected == root.completion-first + i ? OutputTheme.on-accent : OutputTheme.text; font-family: "Cascadia Mono";
+                    text: item.label; color: root.completion-selected == root.completion-first + i ? OutputTheme.accent : OutputTheme.text; font-family: "Cascadia Mono";
                     font-size: min(13px,parent.height * 0.72); vertical-alignment: center; overflow: elide;
                 }
                 if item.swatches.length > 0 : HorizontalLayout {
@@ -684,10 +686,11 @@ slint::slint! {
             x: root.wait-x * 1px; y: root.wait-y * 1px;
             height: root.wait-size * 1px; width: min(parent.width - self.x, 160px);
             background: transparent; clip: true;
-            RingEight { width: parent.height; height: parent.height; value: 0; phase: root.wait-phase;
+            if !root.wait-module : RingEight { width: parent.height; height: parent.height; value: 0; phase: mod(root.wait-phase,8);
                 ink: OutputTheme.accent; track: OutputTheme.track; line: OutputTheme.rule; }
+            if root.wait-module : RadialTwenty { width: parent.height; height: parent.height; value: 0; phase: root.wait-phase; ink: OutputTheme.accent; track: OutputTheme.track; line: OutputTheme.rule; }
             Text { x: parent.height + 5px; width: max(0px,parent.width - self.x); height: parent.height;
-                text: "Procesando…"; font-family: "Cascadia Mono"; font-size: min(12px,parent.height * 0.75);
+                text: root.wait-module ? "Cargando módulo…" : "Procesando…"; font-family: "Cascadia Mono"; font-size: min(12px,parent.height * 0.75);
                 color: OutputTheme.muted; vertical-alignment: center; overflow: elide; }
         }
 
@@ -1605,7 +1608,7 @@ impl TerminalModel {
             // Every background component is behind the glyph surface. Open
             // only the regions reserved for it, including metadata and selection,
             // so it remains visible even with an opaque terminal background.
-            for graphic in graphics.iter().filter(|g|matches!(g.kind,0|20|21|22) || (g.kind==4 && (g.tone==0 || g.tone==2))) {
+            for graphic in graphics.iter().filter(|g|matches!(g.kind,0|20|21|22|25) || (g.kind==4 && (g.tone==0 || g.tone==2))) {
                 let (x,y,w,h)=graphic.pixels((left_pad,top_pad,cell_width,cell_height),self.scale);
                 let x0=x.floor().max(0.) as u32;
                 let y0=y.floor().max(0.) as u32;
@@ -1713,6 +1716,7 @@ impl TerminalModel {
 
                     let role=match cell.fgcolor(){vt100::Color::Rgb(r,g,b)=>Role::from_rgb((r,g,b)),_=>None};
                     if native_heading && role==Some(Role::Title) {fg=kit.acid;}
+                    if graphics.iter().any(|g|g.kind==22&&row==g.row&&col>=g.start&&col<g.end){fg=kit.ink;}
                     if let Some(badge)=filled_badge {fg=if badge.tone==2 {kit.on_failure}else{kit.on_success};}
                     let font_px=if role.is_some(){font_pixels(role,font_px,cell_width,cell_height)}else{font_px};
                     let font_key=font_px.round().max(1.0) as u16;
@@ -1930,7 +1934,7 @@ fn kit_surface(rgb:(u8,u8,u8),p:DemoColors)->Option<Rgb>{
         (36,39,38)|(40,40,40)=>mix_rgb(p.graphite,p.accent_detail,10), // chromatic alternate row
         crate::presentation::formatter::METADATA_TAB_RGB=>p.rail,
         crate::presentation::formatter::EVIDENCE_REF_RGB=>p.graphite,
-        SELECTED_RGB=>mix_rgb(p.graphite,p.acid,28),
+        SELECTED_RGB=>p.acid,
         EXPANSION_RGB|crate::presentation::formatter::INSPECTION_RGB=>p.rail,
         GROUP_FIELDS_RGB=>p.graphite,
         METER_OK_RGB=>p.mint,
@@ -2979,11 +2983,12 @@ pub fn run() -> Result<()> {
                     && active_transfer.is_none() && screen.scrollback()==0 && blank_row
                     && model.wait_since.is_some_and(|time|time.elapsed()>=Duration::from_millis(800));
                 ui.set_wait_visible(waiting);
+                ui.set_wait_module(crate::presentation::formatter::module_loading());
                 if waiting {
                     let (left,top,_,h)=model.geometry();
                     let factor=model.scale.max(0.5);
                     ui.set_wait_x(left/factor);ui.set_wait_y((top+f32::from(wait_row)*h)/factor);
-                    ui.set_wait_size(h/factor);ui.set_wait_phase(((model.blink.elapsed().as_millis()/100)%8) as i32);
+                    ui.set_wait_size(h/factor);ui.set_wait_phase(((model.blink.elapsed().as_millis()/100)%20) as i32);
                 }
                 let show_caret = drawable && !waiting && active_transfer.is_none() && screen.scrollback() == 0 && !screen.hide_cursor();
                 ui.set_caret_visible(show_caret && model.session.completion_view().is_none());

@@ -286,3 +286,26 @@ export component AngularTransfer inherits Rectangle {
         AngularMark { x: 0px; y: 0px; width: root.width; height: parent.height; ink: root.ink; }
     }
 }
+
+// Catalogue and production must instantiate the same controls, not redraw them.
+export component ActiveRecord inherits Rectangle {
+    in property <color> ink;
+    background: transparent;
+    AngularMark { x: 0px; y: 0px; width: parent.width; height: parent.height; ink: root.ink; }
+}
+export component OptionSelector inherits Rectangle {
+    in property <color> ink;
+    in property <color> line;
+    background: transparent;
+    CutFrame { x: 0px; y: 0px; width: parent.width; height: parent.height; ink: root.ink; outline: root.line; thickness: 1px; }
+}
+export component SuggestionRow inherits Rectangle {
+    in property <bool> selected;
+    in property <color> ink;
+    background: root.selected ? root.ink : transparent;
+}
+export component InputCaret inherits Rectangle {
+    in property <color> ink;
+    in property <bool> blink: true;
+    background: root.blink ? root.ink : transparent;
+}

@@ -238,6 +238,7 @@ impl GuideBuiltin {
     }
 
     fn run(&self, direct: Option<String>, search: Option<String>) -> Result<CommandOutput> {
+        let loading=crate::presentation::formatter::ModuleLoad::begin();
         let Some(raw) = super::guide_remote::load_index() else {
             return Ok(CommandOutput::error("guide: no se encontró guide/guide-index.json junto a sst.exe (instala o copia la carpeta guide del paquete de SST).", 1));
         };
@@ -256,6 +257,7 @@ impl GuideBuiltin {
         let mut typing = matches!(view, View::Search) && !query.is_empty();
         let mut selected = 0usize;
         let mut scroll = 0usize;
+        drop(loading);
         let mut terminal = self.terminal.alternate_screen()?;
         let mut size = terminal.size()?;
         let mut dirty = true;

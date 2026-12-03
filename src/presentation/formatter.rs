@@ -1527,7 +1527,8 @@ pub fn monitor_table(buffer:&mut String,headers:&[&str],records:&[MonitorRecord]
     let gap=2usize;
     // Reserve the angular tip for every row, keeping column positions
     // unchanged when selection moves. The selected outline uses this margin.
-    let budget=width.saturating_sub(prefix+gap*(count-1));
+    let tail=if records.iter().any(|r|r.selected){(width/10).max(2)}else{0};
+    let budget=width.saturating_sub(prefix+gap*(count-1)+tail);
     let mut sizes=headers.iter().map(|s|display_width(s).max(3)).collect::<Vec<_>>();
     for record in records {
         for (i,value) in record.values.iter().take(count).enumerate(){sizes[i]=sizes[i].max(display_width(value));}
@@ -1566,6 +1567,7 @@ pub fn monitor_table(buffer:&mut String,headers:&[&str],records:&[MonitorRecord]
             else{row.push_str(tone);row.push_str(&part);row.push_str(RESET);}
             if !numeric[i]{row.push_str(&blank);}
         }
+        if record.selected{row.push_str(&" ".repeat(tail));}
         buffer.push_str(&preserve_band(&row,band));buffer.push_str("\r\n");
     }
     for _ in records.len().min(row_budget)..row_budget{
@@ -1872,9 +1874,9 @@ impl ExpandableFields {
 pub(super) const NAV_FOLIO_RGB:(u8,u8,u8)=(18,229,1);
 pub(super) const NAV_SELECTED_RGB:(u8,u8,u8)=(18,229,2);
 pub(super) const NAV_ACTION_RGB:(u8,u8,u8)=(18,229,3);
-pub(super) fn proportion_marker(ratio:f32)->(u8,u8,u8){(18,228,(ratio.clamp(0.,1.)*100.).round() as u8)}
+pub(super) fn proportion_marker(ratio:f32)->(u8,u8,u8){(18,230,(ratio.clamp(0.,1.)*100.).round() as u8)}
 pub(super) fn decode_proportion_marker(rgb:(u8,u8,u8))->Option<f32>{
-    (rgb.0==18&&rgb.1==228&&rgb.2<=100).then_some(f32::from(rgb.2)/100.)
+    (rgb.0==18&&rgb.1==230&&rgb.2<=100).then_some(f32::from(rgb.2)/100.)
 }
 fn proportion_field(label:&str,value:&str)->Option<f32>{
     if !matches!(label.trim().to_lowercase().as_str(),"habilitadas"|"equipos con respuesta"|"cuentas habilitadas"){return None;}
@@ -1932,8 +1934,13 @@ pub fn navigation_page(title:&str,lines:&[String],selected:Option<usize>,folio:O
         if selected==Some(i) {
             // A compact selector is a real navigation control; its marker is
             // separate from the table's selected-record surface.
-            out.push_str(&background(NAV_SELECTED_RGB));out.push_str("  ");out.push_str(RESET);
-            out.push(' ');out.push_str(&Role::Command.paint(value.trim_start_matches(['›','>',' '])));
+            let clean=value.trim_start_matches(['›','>',' ']);
+            if let Some((label,description))=help_pair(clean){
+                out.push_str(&background(NAV_SELECTED_RGB));out.push_str(" › ");out.push_str(COMMAND);out.push_str(label);out.push_str("  ");out.push_str(RESET);
+                out.push_str(&Role::Detail.paint(&shorten(description,width.saturating_sub(display_width(label)+5))));
+            }else{
+                out.push_str(&background(NAV_SELECTED_RGB));out.push_str(" › ");out.push_str(COMMAND);out.push_str(&shorten(clean,width.saturating_sub(5)));out.push_str("  ");out.push_str(RESET);
+            }
         }else{
             out.push_str("   ");
             if let Some((label,description))=help_pair(&value){
@@ -2309,3 +2316,10 @@ mod semantic_roles_blue5 {
         assert!(!page.contains(&selected_surface()));
     }
 }
+
+// The radial indicator is permitted only around real module loading scopes.
+static MODULE_LOADS:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);
+pub(crate) struct ModuleLoad;
+impl ModuleLoad{pub(crate) fn begin()->Self{MODULE_LOADS.fetch_add(1,std::sync::atomic::Ordering::Relaxed);Self}}
+impl Drop for ModuleLoad{fn drop(&mut self){MODULE_LOADS.fetch_sub(1,std::sync::atomic::Ordering::Relaxed);}}
+pub(crate) fn module_loading()->bool{MODULE_LOADS.load(std::sync::atomic::Ordering::Relaxed)>0}
