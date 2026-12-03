@@ -172,6 +172,7 @@ mod native {
             Ok(None) => return Ok(CommandOutput::ok(
                 "HTTP.sys — no se informó una lista IPListen específica.\n"
             )),
+            Err(2) => return Ok(CommandOutput::ok("HTTP.sys — LISTA IPListen\nOrigen: HTTP Server API\nRestricciones específicas: 0\nNota: Windows no devolvió un registro IPListen (Win32 2). No implica puertos abiertos.\n")),
             Err(code) => return Ok(CommandOutput::error(format!(
                 "NOTSH HTTP: consulta IPListen no disponible (Win32 {code})."
             ), 1)),

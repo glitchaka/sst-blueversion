@@ -1297,7 +1297,7 @@ fn render_monitor_screen(
 
     let max_hosts = height.saturating_sub(17).saturating_div(2).clamp(1, 9);
     let table = render_monitor_rows(display_rows, misses, width, max_hosts);
-    screen.section(&format!("EQUIPOS DETECTADOS   /   {}", display_rows.len()), &table);
+    screen.section_styled(&format!("EQUIPOS DETECTADOS   /   {}", display_rows.len()), &table, usize::MAX);
 
     let notes = render_lan_notes(lan_notes, display_rows, width);
     let max_notes = (height / 8).clamp(1, 4);
@@ -1443,110 +1443,33 @@ fn render_wrapped_prompt(prefix: &str, text: &str, terminal_width: usize) -> Str
 }
 
 fn render_monitor_rows(
-    rows: &[(String, ScanRow)],
-    misses: &HashMap<String, u8>,
-    width: usize,
-    max_rows: usize,
-) -> String {
-    if rows.is_empty() {
-        return format!(
-            "{}Buscando equipos. Todavía no se detectan dispositivos en la red.{}",
-            tui_style::LABEL, tui_style::RESET,
-        );
-    }
-
-    let mut out = String::new();
-    if width >= 122 {
-        out.push_str(&format!(
-            "{}{:<15} {:<19} {:<18} {:<18} {:<8} {:<7} {:<11} {}{}\n",
-            tui_style::LABEL,
-            "IP", "EQUIPO", "MAC", "FABRICANTE", "VÍA",
-            "RESP", "ESTADO", "INVENTARIO", tui_style::RESET,
-        ));
-    } else if width >= 98 {
-        out.push_str(&format!(
-            "{}{:<15} {:<18} {:<18} {:<9} {:<7} {:<11} {}{}\n",
-            tui_style::LABEL,
-            "IP", "EQUIPO", "MAC", "VÍA", "RESP", "ESTADO", "INVENTARIO",
-            tui_style::RESET,
-        ));
-    } else if width >= 78 {
-        out.push_str(&format!(
-            "{}{:<15} {:<18} {:<18} {:<12} {}{}\n",
-            tui_style::LABEL, "IP", "EQUIPO", "MAC", "ESTADO", "VÍA", tui_style::RESET,
-        ));
-    } else {
-        out.push_str(&format!(
-            "{}{:<15} {:<18} {}{}\n",
-            tui_style::LABEL, "IP", "EQUIPO", "ESTADO", tui_style::RESET,
-        ));
-    }
-
-    let count = if width >= 78 { max_rows } else { max_rows.saturating_div(2).max(1) };
-    for (id, row) in rows.iter().take(count) {
-        let misses = misses.get(id).copied().unwrap_or(0);
-        let state = if row.discovery == "local" {
-            "LOCAL".to_owned()
-        } else if misses == 0 {
-            "RESPONDE".to_owned()
-        } else {
-            format!("FALLO {misses}/{OFFLINE_MISSES}")
-        };
-        let tone = if misses == 0 { tui_style::GOOD } else { tui_style::WARN };
-        let inventory = row.inventory_name.as_deref()
-            .unwrap_or(if row.known { "conocido" } else { "nuevo" });
-        let response = row.latency_ms
-            .map(|ms| format!("{ms} ms"))
-            .unwrap_or_else(|| "—".to_owned());
-        let name = display_name(row);
-        let display = if width >= 122 {
-            format!(
-                "{:<15} {:<19} {:<18} {:<18} {:<8} {:<7} {}{:<11}{} {}",
-                row.ip, tui_style::shorten(name, 19),
-                tui_style::shorten(&row.mac, 18),
-                tui_style::shorten(row.vendor.as_deref().unwrap_or(&row.mac_scope), 18),
-                tui_style::shorten(&row.discovery, 8),
-                tui_style::shorten(&response, 7),
-                tone, state, tui_style::RESET, tui_style::shorten(inventory, 13),
-            )
-        } else if width >= 98 {
-            format!(
-                "{:<15} {:<18} {:<18} {:<9} {:<7} {}{:<11}{} {}",
-                row.ip, tui_style::shorten(name, 18),
-                tui_style::shorten(&row.mac, 18),
-                tui_style::shorten(&row.discovery, 9),
-                tui_style::shorten(&response, 7),
-                tone, state, tui_style::RESET, tui_style::shorten(inventory, 12),
-            )
-        } else if width >= 78 {
-            format!(
-                "{:<15} {:<18} {:<18} {}{:<12}{} {}",
-                row.ip, tui_style::shorten(name, 18),
-                tui_style::shorten(&row.mac, 18),
-                tone, state, tui_style::RESET,
-                tui_style::shorten(&row.discovery, 9),
-            )
-        } else {
-            format!(
-                "{:<15} {:<18} {}{}{}\n    {}  {}  {}",
-                row.ip, tui_style::shorten(name, 18),
-                tone, state, tui_style::RESET,
-                tui_style::shorten(&row.mac, 18),
-                tui_style::shorten(&row.discovery, 9), response,
-            )
-        };
-        out.push_str(&display);
-        out.push('\n');
-    }
-
-    if rows.len() > count {
-        out.push_str(&format!(
-            "{}+ {} equipos más fuera de esta vista. Usa el historial de presencia para la lista completa.{}",
-            tui_style::LABEL, rows.len() - count, tui_style::RESET,
-        ));
-    }
+    rows:&[(String,ScanRow)],misses:&HashMap<String,u8>,width:usize,max_rows:usize,
+)->String{
+    use crate::presentation::formatter::{monitor_table,MonitorRecord,Role};
+    if rows.is_empty(){return Role::Label.paint("Buscando equipos. Todavía no se detectan dispositivos en la red.");}
+    let width=width.saturating_sub(3).max(18);
+    let all=["IP","EQUIPO","MAC","FABRICANTE","VÍA","RESP","ESTADO","INVENTARIO"];
+    let indices:&[usize]=if width>=122{&[0,1,2,3,4,5,6,7]}
+        else if width>=92{&[0,1,2,4,5,6,7]}
+        else if width>=68{&[0,1,2,5,6]}
+        else{&[0,1,6]};
+    let headers=indices.iter().map(|&i|all[i]).collect::<Vec<_>>();
+    let records=rows.iter().take(max_rows).map(|(id,row)|{
+        let missed=misses.get(id).copied().unwrap_or(0);
+        let state=if row.discovery=="local"{"LOCAL".into()}else if missed==0{"RESPONDE".into()}else{format!("FALLO {missed}/{OFFLINE_MISSES}")};
+        let values=[row.ip.to_string(),display_name(row).to_owned(),row.mac.clone(),
+            row.vendor.clone().unwrap_or_else(||row.mac_scope.clone()),row.discovery.clone(),
+            row.latency_ms.map(|ms|format!("{ms} ms")).unwrap_or_else(||"—".into()),state,
+            row.inventory_name.clone().unwrap_or_else(||if row.known{"conocido".into()}else{"nuevo".into()})];
+        MonitorRecord{values:indices.iter().map(|&i|values[i].clone()).collect(),selected:false,previous:None}
+    }).collect::<Vec<_>>();
+    let mut out=String::new();
+    monitor_table(&mut out,&headers,&records,width,records.len());
+    if rows.len()>records.len(){out.push_str(&Role::Label.paint(&format!("+ {} equipos; consulta el historial de presencia.",rows.len()-records.len())));out.push('\n');}
+    if indices.len()<all.len(){out.push_str(&Role::Label.paint("Vista compacta; historial de presencia para todos los campos."));out.push('\n');}
     out
 }
+
 fn enrich_presence_record(record: &mut PresenceRecord) {
     if record.mac.starts_with("??") {
         if record.mac_scope.is_empty() {

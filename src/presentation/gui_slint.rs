@@ -173,7 +173,7 @@ slint::slint! {
     import { AngularMark, CutFrame, Registration, FieldBracket, SteppedDivider, AsymmetricHeader } from "graphic_kit.slint";
     import { RingEight, SegmentedProgress, IndeterminateWait, ActivityScale } from "graphic_kit.slint";
     import { WarningTriangle, StateBadge } from "graphic_kit.slint";
-    import { LinearScale, ContinuityCell, RouteBranch, RailFolio, CompactRule, MetadataTab } from "graphic_kit.slint";
+    import { LinearScale, ProportionalReadout, ContinuityCell, RouteBranch, RailFolio, CompactRule, MetadataTab } from "graphic_kit.slint";
     export struct CompletionItem { label: string, swatches: [color] }
     export struct NativeGraphic { x: float, y: float, w: float, h: float, kind: int, ratio: float, tone: int }
     // Rendered vector outlines, never made of VT100/ASCII characters.
@@ -399,11 +399,12 @@ slint::slint! {
             }
 
             // Native paths are behind the actual glyph buffer, never over the text.
-            for mark in root.report-graphics : AngularMark {
+            for mark in root.report-graphics : Rectangle {
                 visible: !root.keygen-visible && root.demo-page == 0 && mark.kind == 22;
                 x: mark.x * 1px; y: mark.y * 1px;
                 width: mark.w * 1px; height: mark.h * 1px;
-                ink: OutputTheme.track; outline: OutputTheme.accent; thickness: 1px;
+                background: OutputTheme.track;
+                Rectangle { x: 0px; y: 0px; width: min(3px,parent.width); height: parent.height; background: OutputTheme.accent; }
             }
             for mark in root.report-graphics : StateBadge {
                 visible: !root.keygen-visible && root.demo-page == 0 && mark.kind == 4 && (mark.tone == 0 || mark.tone == 2);
@@ -467,10 +468,13 @@ slint::slint! {
                     width: parent.width; height: parent.height; ink: OutputTheme.warning;
                 }
                 if mark.kind == 7 : LinearScale { width: parent.width; height: parent.height; ratio: mark.ratio; ink: mark.tone == 2 ? OutputTheme.failure : mark.tone == 1 ? OutputTheme.warning : OutputTheme.success; track: OutputTheme.track; line: OutputTheme.muted; }
-                if mark.kind == 19 : LinearScale {
+                if mark.kind == 19 : ProportionalReadout {
                     x: 2px; y: parent.height*0.36; width: max(1px,parent.width - 4px); height: parent.height*0.28;
                     ratio: mark.ratio; ink: mark.tone == 2 ? OutputTheme.failure : mark.tone == 1 ? OutputTheme.warning : OutputTheme.success;
-                    track: OutputTheme.track; line: OutputTheme.muted;
+                    track: OutputTheme.track;
+                }
+                if mark.kind == 25 : AngularMark {
+                    width: parent.width; height: parent.height; ink: OutputTheme.accent;
                 }
                 if mark.kind == 24 : RailFolio {
                     width: parent.width; height: parent.height;
@@ -1106,7 +1110,7 @@ impl ReportGraphic {
             15|16|19=>(x+scale,y+scale,(width-2.*scale).max(1.),(height-2.*scale).max(1.)),
             10|11|12|18|24=>(x,y+2.*scale,width,(h-4.*scale).max(1.)),
             14=>(x,y+scale,width,(height-2.*scale).max(1.)),
-            20|21|22=>(x,y+scale,width,(h-2.*scale).max(1.)),
+            20|21|22|25=>(x,y+scale,width,(h-2.*scale).max(1.)),
             4=>((x-scale).max(0.),y+scale,width+2.*scale,(h-2.*scale).max(1.)),
             5|6=>(x,y+2.*scale,width,(h-4.*scale).max(1.)),
             _=>(x,y+h-2.*scale,width,2.*scale),
@@ -1630,7 +1634,7 @@ impl TerminalModel {
                         || (r,g,b)==crate::presentation::formatter::SELECTED_RGB
                         || matches!((r,g,b),crate::presentation::formatter::METADATA_TAB_RGB|crate::presentation::formatter::EVIDENCE_REF_RGB)
                         || crate::presentation::formatter::decode_status_token((r,g,b)).is_some()
-                        || (r,g,b)==crate::presentation::formatter::NAV_FOLIO_RGB
+                        || matches!((r,g,b),crate::presentation::formatter::NAV_FOLIO_RGB|crate::presentation::formatter::NAV_SELECTED_RGB)
                         || crate::presentation::formatter::decode_activity_marker((r,g,b)).is_some()
                         || crate::presentation::formatter::decode_metric_marker((r,g,b)).is_some()
                         || matches!((r,g,b),crate::presentation::formatter::CONTINUITY_OK_RGB|crate::presentation::formatter::CONTINUITY_LOST_RGB)
@@ -1681,7 +1685,7 @@ impl TerminalModel {
                     }
                     let native_surface=graphics.iter().any(|g|matches!(g.kind,20|21|22) && row==g.row && col>=g.start && col<g.end);
                     if semantic_surface.is_some() && (paint_background || native_surface) && !cell.inverse() && !is_meter_surface(cell.bgcolor()) && contrast(fg,bg)<4.5 {
-                        fg=readable_ink(bg);
+                        fg=if contrast(kit.cream,bg)>=4.5{kit.cream}else{readable_ink(bg)};
                     }
                     let content = cell.contents();
                     if content.is_empty() || (feature_row && feature_color(row,col).is_some()) {
@@ -1726,15 +1730,6 @@ impl TerminalModel {
                             }
                             pen_x += glyph.metrics.advance_width.round() as i32;
                         }
-                    }
-                }
-                if selection.is_none() && !screen.alternate_screen() {
-                    let y=(top_pad+f32::from(row)*cell_height).round() as i32;
-                    let x=left_pad.round() as i32;
-                    let h=cell_height.round().max(1.) as i32;
-                    let w=(f32::from(cols)*cell_width).round() as i32;
-                    if (0..cols).any(|c|screen.cell(row,c).is_some_and(|v|matches!(v.bgcolor(),vt100::Color::Rgb(56,54,46)))) {
-                        fill_rect(pixels,width,height,x,y+h-1,w,1,kit.line);
                     }
                 }
                 if feature_row {
@@ -1818,14 +1813,25 @@ fn font_palette_color(color: Rgb, palette: &str) -> Rgb {
             if swatch<0 {return color;}
             let c=p.swatches[swatch as usize];
             let raw=Rgb((c>>16) as u8,(c>>8) as u8,c as u8);
+            // Distinguish data from prose even where a source scheme assigns
+            // the same swatch to both roles. Status hues keep their meaning.
+            let raw=match role{
+                Role::Detail=>mix_rgb(raw,Rgb(235,219,178),27),
+                Role::Label=>mix_rgb(raw,Rgb(131,165,152),20),
+                Role::Success=>mix_rgb(Rgb(142,192,124),raw,18),
+                Role::Warning=>mix_rgb(Rgb(255,163,61),raw,18),
+                Role::Failure=>mix_rgb(Rgb(251,73,52),raw,18),
+                Role::Optimal=>mix_rgb(Rgb(131,165,205),raw,18),
+                _=>raw,
+            };
             // Dark reference colors need a lighter derivative for legible text.
             // Keep source HEX intact in the registry and config listing.
             let bg=Rgb(40,40,40);
             for weight in (0..=100).step_by(5) {
-                let candidate=mix_rgb(raw,Rgb(255,255,255),weight);
+                let candidate=mix_rgb(raw,Rgb(255,235,201),weight);
                 if contrast(candidate,bg)>=4.5 {return candidate;}
             }
-            return Rgb(255,255,255);
+            return Rgb(255,235,201);
         }
     }
     let rgb = match (palette,role) {
@@ -1884,7 +1890,7 @@ fn demo_colors(palette:&str)->DemoColors {
     let role=|r:Role| {let (r,g,b)=r.style().rgb; font_palette_color(Rgb(r,g,b),palette)};
     // Keep an opaque, neutral preview canvas; palette changes affect its marks,
     // text, and derived rails, never the user's background or logo.
-    let graphite=Rgb(30,32,30);
+    let graphite=mix_rgb(Rgb(17,15,24),role(Role::Title),9);
     let cream=role(Role::Detail);
     let muted=role(Role::Label);
     let acid=role(Role::Title);
@@ -1892,7 +1898,7 @@ fn demo_colors(palette:&str)->DemoColors {
     let moss=mix_rgb(graphite,role(Role::Success),45);
     DemoColors {
         graphite, ink:readable_ink(acid), cream, muted,
-        line:mix_rgb(graphite,muted,70), rail:mix_rgb(graphite,muted,25),
+        line:mix_rgb(graphite,acid,62), rail:mix_rgb(graphite,acid,20),
         oxide, acid, amber:role(Role::Warning), mint:role(Role::Success), moss,
         on_failure:readable_ink(oxide), on_success:readable_ink(moss),
         accent_detail:role(Role::Command),
@@ -1902,16 +1908,16 @@ fn kit_surface(rgb:(u8,u8,u8),p:DemoColors)->Option<Rgb>{
     use crate::presentation::formatter::{METER_OK_RGB,METER_WARN_RGB,METER_BAD_RGB,SELECTED_RGB,EXPANSION_RGB,GROUP_FIELDS_RGB};
     Some(match rgb {
         (56,54,46)=>p.rail, // table head
-        (36,39,38)|(40,40,40)=>mix_rgb(p.graphite,p.muted,12), // alternating table and monitor row
+        (36,39,38)|(40,40,40)=>mix_rgb(p.graphite,p.accent_detail,10), // chromatic alternate row
         crate::presentation::formatter::METADATA_TAB_RGB=>p.rail,
         crate::presentation::formatter::EVIDENCE_REF_RGB=>p.graphite,
-        SELECTED_RGB=>p.rail,
+        SELECTED_RGB=>mix_rgb(p.graphite,p.acid,28),
         EXPANSION_RGB|crate::presentation::formatter::INSPECTION_RGB=>p.rail,
         GROUP_FIELDS_RGB=>p.graphite,
         METER_OK_RGB=>p.mint,
         METER_WARN_RGB=>p.amber,
         METER_BAD_RGB=>p.oxide,
-        (29,32,33)=>mix_rgb(p.graphite,p.muted,4), // monitor surface
+        (29,32,33)=>mix_rgb(p.graphite,p.accent_detail,5), // chromatic monitor surface
         (60,56,54)=>p.rail, // explicit monitor heading
         (60,56,55)=>p.rail, // meter track
         _=>return None,

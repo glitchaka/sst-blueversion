@@ -168,11 +168,11 @@ pub(super) fn table(header:&str,rows:&[&str],width:usize)->String{
                 if i>0{visible.push_str("  ");styled.push_str("  ");}
                 let part=parts.get(line).map(String::as_str).unwrap_or("");
                 let padding=" ".repeat(widths[i].saturating_sub(display_width(part)));
-                let tone=if heading{HEADING}else{style.tone(i,&row[i]).unwrap_or(VALUE)};
+                let tone=if heading{HEADING}else{style.tone(i,&row[i]).unwrap_or_else(||if numeric[i]||i==0{VALUE}else if matches!(labels[i].to_lowercase().as_str(),"comentario"|"detalle"|"descripción"|"descripcion"|"comment"|"description"){DETAILS}else{VALUE})};
                 // A status badge belongs to an actual status column and
                 // only when the complete state fits on one physical row.
-                let styled_part=if !heading&&style.status==Some(i)&&part==row[i] {
-                    paint_status(part,tone)
+                let styled_part=if !heading&&style.state_column(i)&&part==row[i] {
+                    paint_state_cell(part,tone)
                 }else{format!("{tone}{part}{RESET}")};
                 // Align quantities and their headers by the same right edge.
                 // Long identifiers and explanatory text remain left aligned.

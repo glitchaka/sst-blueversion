@@ -341,6 +341,7 @@ fn table_columns(line: &str) -> Vec<(usize, usize)> {
 #[derive(Default)]
 struct TableStyle {
     status: Option<usize>,
+    flags: Vec<usize>,
     metrics: Vec<(usize, Metric, bool)>,
 }
 impl TableStyle {
@@ -350,13 +351,19 @@ impl TableStyle {
             let label = line[a..b].trim();
             if status_label(label) {
                 style.status = Some(i);
+            } else if matches!(label.to_lowercase().as_str(),"bloqueada"|"bloqueado"|"locked") {
+                style.flags.push(i);
             } else if let Some(metric) = Metric::named(label) {
                 style.metrics.push((i,metric,label.contains('%')));
             }
         }
         style
     }
+    fn state_column(&self,index:usize)->bool{self.status==Some(index)||self.flags.contains(&index)}
     fn tone(&self, index:usize, value:&str)->Option<&'static str>{
+        if self.flags.contains(&index){
+            return match value.trim().to_lowercase().as_str(){"sí"|"si"|"yes"|"true"=>Some(BAD),"no"|"false"=>Some(GOOD),"—"|"n/d"=>Some(LABEL),_=>None};
+        }
         if self.status==Some(index){
             if status_token(value).is_some_and(|(_,_,tone)|tone==3){Some(LABEL)}else{status_color(value)}
         }else{
@@ -365,7 +372,7 @@ impl TableStyle {
         }
     }
     fn row(&self, line:&str) -> String {
-        if self.status.is_none() && self.metrics.is_empty() { return style_line(line); }
+        if self.status.is_none() && self.flags.is_empty() && self.metrics.is_empty() { return style_line(line); }
         let mut out = String::new();
         let mut last = 0;
         for (i,(a,b)) in table_columns(line).into_iter().enumerate() {
@@ -373,8 +380,8 @@ impl TableStyle {
             let tone = self.tone(i,value);
             if let Some(color) = tone {
                 out.push_str(&line[last..a]);
-                if self.status==Some(i){
-                    out.push_str(&paint_status(value,color));
+                if self.state_column(i){
+                    out.push_str(&paint_state_cell(value,color));
                 }else{
                     out.push_str(color);
                     out.push_str(value);
@@ -464,6 +471,8 @@ pub(super) fn status_color(value: &str) -> Option<&'static str> {
     }
     let normalized = value.to_uppercase();
     let status = normalized.as_str();
+    if matches!(status,"DESHABILITADA"|"DESHABILITADO"|"DISABLED"|"LOCAL"|"ESCANEANDO"|"EN ESPERA"){return Some(LABEL);}
+    if status.starts_with("FALLO ")&&status.contains('/') {return Some(CAUTION);}
     if ["CRÍTICO", "CRITICO", "ERROR", "FALLO", "FAILED",
         "DENEGADO", "DESCONECTADO", "SIN ENLACE",
         "NO DISPONIBLE", "DETENIDO", "DESHABILITADO", "SIN CONEXIÓN", "ALERTA",
@@ -485,7 +494,7 @@ pub(super) fn status_color(value: &str) -> Option<&'static str> {
         Some(PERFECT)
     } else if ["ESTABLISHED", "LISTENING", "CONECTADO", "CONECTADA", "CORRECTO",
         "CORRECTA", "ACTIVO", "ACTIVA", "OPERATIVO",
-        "OPERATIVA", "DISPONIBLE", "OK", "UP", "ENLACE DETECTADO", "ENLACE ACTIVO", "PRESENTE",
+        "OPERATIVA", "DISPONIBLE", "HABILITADA", "HABILITADO", "ENABLED", "OK", "UP", "ENLACE DETECTADO", "ENLACE ACTIVO", "PRESENTE",
         "EJECUTÁNDOSE", "EJECUTANDOSE", "EN EJECUCIÓN", "RUNNING",
         "ICMP RESPONDE", "RESPONDE", "RESUELTO", "CONECTIVIDAD TCP CONFIRMADA", "CUENTA DESBLOQUEADA", "CUENTA SIN BLOQUEO PENDIENTE"]
         .contains(&status)
@@ -555,6 +564,12 @@ pub(super) fn status_token(value:&str)->Option<(u8,u8,u8)>{
 }
 pub(super) fn decode_status_token(rgb:(u8,u8,u8))->Option<i32>{
     (rgb.0==18&&rgb.1==226&&rgb.2<=3).then_some(i32::from(rgb.2))
+}
+fn paint_state_cell(value:&str,tone:&str)->String {
+    let marker=match tone{GOOD=>Some((18,226,0)),CAUTION=>Some((18,226,1)),BAD=>Some((18,226,2)),
+        LABEL if matches!(value.trim().to_uppercase().as_str(),"N/D"|"SIN DATOS"|"NO HAY DATOS"|"—")=>Some((18,226,3)),_=>None};
+    if let Some(marker)=marker{format!("{}{tone}{value}{RESET}",background(marker))}
+    else{format!("{tone}{value}{RESET}")}
 }
 fn paint_status(value:&str,tone:&str)->String {
     if let Some(marker)=status_token(value){
@@ -855,7 +870,7 @@ fn ordinary_fields(lines:&[&str],width:usize)->Vec<String>{
     let styles:Vec<_>=lines.iter().map(|s|style_line(s)).collect();
     let styles:Vec<_>=styles.iter().map(String::as_str).collect();
     let mut out=Vec::new();
-    let grouped=lines.len()>=2 && width>=24;
+    let grouped=lines.len()>=3 && width>=24;
     let inner=width.saturating_sub(if grouped{3}else{0});
     // Keep short explicit context fields in their own labelled strip.
     // Other properties retain the normal grid and the original reading order.
@@ -984,9 +999,11 @@ fn help_document(stdout:&str)->bool{
     // even without a usage line. A tabular header rules out that inference.
     let lines:Vec<_>=stdout.lines().collect();
     if lines.iter().any(|l|is_table_header(l)&&table_columns(l).len()>=2){return false;}
-    lines.iter().any(|l|is_section_heading(l))&&lines.iter().any(|l|{
-        help_pair(l).is_some_and(|(syntax,_)|syntax.contains(" --")||syntax.contains('['))
-    })
+    let pairs=lines.iter().filter_map(|l|help_pair(l)).collect::<Vec<_>>();
+    let shared= pairs.first().and_then(|(syntax,_)|syntax.split_whitespace().next()).is_some_and(|root|
+        pairs.len()>=2&&pairs.iter().all(|(syntax,_)|syntax.split_whitespace().next()==Some(root)));
+    let heading=lines.first().is_some_and(|l|is_section_heading(l)||l.contains(" — ")||l.contains(" – "));
+    heading&&(shared||pairs.iter().any(|(syntax,_)|syntax.contains(" --")||syntax.contains('[')))
 }
 fn help_pair(line:&str)->Option<(&str,&str)>{
     let line=line.trim();
@@ -1014,13 +1031,14 @@ fn compact_help(stdout:&str,width:usize)->String{
         }else if let Some((key,value))=trimmed.split_once(": ")
             && matches!(key.to_ascii_lowercase().as_str(),"uso"|"usage"|"ejemplo"|"example"|"ejemplos"|"examples")
         {
-            result.push(format!("{HEADING}{key}:{RESET} {COMMAND}{value}{RESET}"));
+            result.push(Role::Label.paint(&format!("{key}:")));
+            for part in reference_lines(value,width.saturating_sub(2)){result.push(format!("  {}",Role::Command.paint(&part)));}
         }else if is_section_heading(trimmed){
             result.push(Role::Title.paint(trimmed));
         }else if let Some((syntax,description))=help_pair(line){
             let indent=label_width+4;
             if display_width(syntax)>label_width||width<36{
-                result.push(format!("  {}",Role::Command.paint(syntax)));
+                for part in reference_lines(syntax,width.saturating_sub(2)){result.push(format!("  {}",Role::Command.paint(&part)));}
                 for part in wrap_line(description,width.saturating_sub(4)){result.push(format!("    {}",Role::Detail.paint(&part)));}
             }else{
                 for (i,part) in wrap_line(description,width.saturating_sub(indent)).iter().enumerate(){
@@ -1030,7 +1048,7 @@ fn compact_help(stdout:&str,width:usize)->String{
                 }
             }
         }else if !root.is_empty()&&trimmed.starts_with(&format!("{root} "))&&!trimmed.contains(" — "){
-            result.push(format!("  {}",Role::Command.paint(trimmed)));
+            for part in reference_lines(trimmed,width.saturating_sub(2)){result.push(format!("  {}",Role::Command.paint(&part)));}
         }else{
             for part in wrap_line(trimmed,width){result.push(Role::Detail.paint(&part));}
         }
@@ -1123,7 +1141,7 @@ fn compose_text(stdout:&str,cols:u16,kind:LayoutKind)->String{
             cursor=first_data;
             let start=cursor;
             while cursor<lines.len() && !lines[cursor].trim().is_empty()
-                && !is_table_header(lines[cursor]) && table_columns(lines[cursor]).len()==count
+                && lines[cursor].trim()!=line.trim() && table_columns(lines[cursor]).len()==count
                 && field_parts(lines[cursor]).is_none() && !report_layout::underline(lines[cursor]) {
                 cursor+=1;
             }
@@ -1509,8 +1527,7 @@ pub fn monitor_table(buffer:&mut String,headers:&[&str],records:&[MonitorRecord]
     let gap=2usize;
     // Reserve the angular tip for every row, keeping column positions
     // unchanged when selection moves. The selected outline uses this margin.
-    let tip=angular_tip_cells(width);
-    let budget=width.saturating_sub(prefix+gap*(count-1)+tip);
+    let budget=width.saturating_sub(prefix+gap*(count-1));
     let mut sizes=headers.iter().map(|s|display_width(s).max(3)).collect::<Vec<_>>();
     for record in records {
         for (i,value) in record.values.iter().take(count).enumerate(){sizes[i]=sizes[i].max(display_width(value));}
@@ -1531,21 +1548,25 @@ pub fn monitor_table(buffer:&mut String,headers:&[&str],records:&[MonitorRecord]
     monitor_row(buffer,&format!("  {header}"),width,Role::Title.ansi(),TABLE_HEADER);
     let selected=selected_surface();
     for (index,record) in records.iter().take(row_budget).enumerate(){
-        let mut cells:Vec<(String,Role)>=vec![(if record.selected{"› ".into()}else{"  ".into()},Role::Label)];
+        let band=if record.selected{selected.as_str()}else if index%2==0{SURFACE}else{SURFACE_ALT};
+        let mut row=Role::Command.paint(if record.selected{"› "}else{"  "});
         for i in 0..count {
-            if i>0{cells.push(("  ".into(),Role::Label));}
+            if i>0{row.push_str("  ");}
             let value=record.values.get(i).map(String::as_str).unwrap_or("—");
             let previous=record.previous.filter(|(column,_)|*column==i).map(|(_,value)|value);
-            let role=Metric::named(headers[i]).and_then(|metric|{
-                let number=value.trim().trim_end_matches('%').replace(',',".").parse::<f32>().ok()?;
-                Some(metric.role(number,previous))
-            }).or_else(||style.tone(i,value).and_then(|ansi|
-                [Role::Success,Role::Warning,Role::Failure,Role::Optimal,Role::Value].into_iter().find(|role|role.ansi()==ansi)
-            )).unwrap_or(if numeric[i]{Role::Value}else{Role::Detail});
-            cells.push((pad(value,i,numeric[i]),role));
+            let tone=Metric::named(headers[i]).and_then(|metric|{
+                let n=value.trim().trim_end_matches('%').replace(',',".").parse::<f32>().ok()?;
+                Some(metric.role(n,previous).ansi())
+            }).or_else(||style.tone(i,value))
+              .unwrap_or(if numeric[i]||i==0{VALUE}else{DETAILS});
+            let part=shorten(value,sizes[i]);
+            let blank=" ".repeat(sizes[i].saturating_sub(display_width(&part)));
+            if numeric[i]{row.push_str(&blank);}
+            if style.state_column(i)&&part==value{row.push_str(&paint_state_cell(&part,tone));}
+            else{row.push_str(tone);row.push_str(&part);row.push_str(RESET);}
+            if !numeric[i]{row.push_str(&blank);}
         }
-        let refs=cells.iter().map(|(v,r)|(v.as_str(),*r)).collect::<Vec<_>>();
-        monitor_cells(buffer,&refs,width,if record.selected{&selected}else if index%2==0{SURFACE}else{SURFACE_ALT});
+        buffer.push_str(&preserve_band(&row,band));buffer.push_str("\r\n");
     }
     for _ in records.len().min(row_budget)..row_budget{
         monitor_row(buffer,"",width,Role::Detail.ansi(),SURFACE);
@@ -1848,11 +1869,8 @@ impl ExpandableFields {
 /// Fixed-height navigation pages share the monitor surfaces and text roles.
 /// The controller supplies the selected row; no selection is inferred from
 /// user-visible text. Leave a real right margin for the angular active row.
-fn angular_tip_cells(width:usize)->usize {
-    (width.saturating_mul(8).saturating_add(99)/100).max(1)
-}
-
 pub(super) const NAV_FOLIO_RGB:(u8,u8,u8)=(18,229,1);
+pub(super) const NAV_SELECTED_RGB:(u8,u8,u8)=(18,229,2);
 pub fn navigation_page(title:&str,lines:&[String],selected:Option<usize>,folio:Option<(usize,usize)>,footer:&str,cols:u16,rows:u16)->String {
     let width=usize::from(cols).saturating_sub(3).max(1);
     let height=usize::from(rows).max(1);
@@ -1878,22 +1896,28 @@ pub fn navigation_page(title:&str,lines:&[String],selected:Option<usize>,folio:O
         }else{out.push_str(&Role::Label.paint(&shorten(&value,width)));}
     }
     out.push_str("\r\n");
-    let active=selected_surface();
     for i in 0..body {
         let value=lines.get(i).map(String::as_str).unwrap_or("");
         let value=safe(value);
+        if value.trim().is_empty(){out.push_str("\r\n");continue;}
+        let value=shorten(&value,width.saturating_sub(3));
         if selected==Some(i) {
-            let value=shorten(&value,width.saturating_sub(2+angular_tip_cells(width)));
-            monitor_row(&mut out,&format!("  {value}"),width,Role::Command.ansi(),&active);
+            // A compact selector is a real navigation control; its marker is
+            // separate from the table's selected-record surface.
+            out.push_str(&background(NAV_SELECTED_RGB));out.push_str("  ");out.push_str(RESET);
+            out.push(' ');out.push_str(&Role::Command.paint(value.trim_start_matches(['›','>',' '])));
         }else{
-            // A selection changes emphasis, never the width of its contents.
-            let margin=if selected.is_some(){angular_tip_cells(width)}else{0};
-            let value=shorten(&value,width.saturating_sub(2+margin));
-            monitor_row(&mut out,&format!("  {value}"),width,Role::Detail.ansi(),SURFACE);
+            out.push_str("   ");
+            if let Some((label,description))=help_pair(&value){
+                out.push_str(&Role::Value.paint(label));
+                let gap=value.find(description).unwrap_or(label.len()).saturating_sub(label.len());
+                out.push_str(&" ".repeat(gap.max(2)));out.push_str(&Role::Detail.paint(description));
+            }else{out.push_str(&Role::Detail.paint(&value));}
         }
+        out.push_str("\r\n");
     }
     if height>=4 {out.push_str("\r\n");}
-    monitor_row(&mut out,&safe(footer),width,Role::Label.ansi(),SURFACE);
+    out.push_str(&Role::Label.paint(&shorten(&safe(footer),width)));out.push_str("\r\n");
     // No final newline: a full-height screen must not scroll its header off.
     if out.ends_with("\r\n"){out.truncate(out.len()-2);}
     out.push_str(RESET);
@@ -1924,6 +1948,14 @@ impl LiveScreen {
         self.section_limited(title,body,usize::MAX);
     }
     pub fn section_limited(&mut self,title:&str,body:&str,budget:usize) {
+        let plain=report_text(body);
+        let styled=if body.contains('\x1b')&&(plain.contains('\x1b')||!body.contains('\n')){body.to_owned()}
+            else{compose_text(&plain,self.width.saturating_add(3) as u16,classify(&plain))};
+        self.section_styled(title,&styled,budget);
+    }
+    /// Output already composed by the typed shared table renderer. Do not
+    /// strip its cell semantics and attempt to infer columns a second time.
+    pub fn section_styled(&mut self,title:&str,styled:&str,budget:usize) {
         let start=self.line;
         let safe=shorten(title,self.width.saturating_sub(3));
         if start==0 {
@@ -1936,13 +1968,10 @@ impl LiveScreen {
         self.text.push('\n');
         self.line += 1;
 
-        let plain=report_text(body);
-        let styled=if body.contains('\x1b')&&(plain.contains('\x1b')||!body.contains('\n')){body.to_owned()}
-            else{compose_text(&plain,self.width.saturating_add(3) as u16,classify(&plain))};
-        let rows=styled.trim_end_matches('\n').lines().collect::<Vec<_>>();
+        let rows=styled.trim_end_matches(['\r','\n']).lines().collect::<Vec<_>>();
         let shown=if rows.len()>budget{budget.saturating_sub(1)}else{rows.len()};
         for line in rows.iter().take(shown){
-            self.text.push_str(line);self.text.push('\n');self.line+=1;
+            self.text.push_str(line.trim_end_matches('\r'));self.text.push('\n');self.line+=1;
         }
         if shown<rows.len()&&budget>0 {
             self.text.push_str(&Role::Detail.paint(&format!("{} líneas adicionales",rows.len()-shown)));

@@ -41,6 +41,12 @@ pub(in crate::presentation) fn semantic_components(screen:&vt100::Screen)->Vec<R
                 }
                 continue;
             }
+            if rgb==super::NAV_SELECTED_RGB {
+                let start=col;
+                while col<cols&&surface(row,col)==Some(rgb){col+=1;}
+                marks.push(ReportGraphic{row,rows:1,start,end:col,kind:25,ratio:0.,tone:0});
+                continue;
+            }
             if rgb==super::SELECTED_RGB {
                 let start=col;
                 while col<cols&&surface(row,col)==Some(rgb){col+=1;}
