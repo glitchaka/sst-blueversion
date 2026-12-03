@@ -1,32 +1,28 @@
 {
   "schema": 1,
-  "version": "0.1.15-blue.2",
+  "version": "0.1.15-blue.3",
   "channel": "blue",
-  "published_at": "2026-11-29T23:55:33.5861720+00:00",
-  "asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.2/sst.exe",
-  "sha256": "fefcd097038b5fd1feeecaeee5ae8c9939b2a9183957eb5e7356d7de0f02b0b7",
-  "size": 64150528,
-  "updater_asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.2/sst-updater.exe",
-  "updater_sha256": "02e6c96f286156b1d00c071ff6fbebd5814e3fefe671b9cd1c2d7de5805651e9",
+  "published_at": "2026-12-03T14:52:30.8352085+00:00",
+  "asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.3/sst.exe",
+  "sha256": "4d4fabac5d209cda31f7f203e08067cb7294d374c8d1351130eac55ee7e01c14",
+  "size": 64184832,
+  "updater_asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.3/sst-updater.exe",
+  "updater_sha256": "7feb9b1edd1b1cc107cfc2612b5acb4fc0dc6abf95ce6da2710d58704a3db501",
   "updater_size": 433664,
   "changes": [
-    "Correcciones de presentación: escalas lineales de CPU y RAM, anillos reservados a esperas reales, eliminación de la línea inferida y jerarquía de salida compacta.",
-    "Selector de paletas con muestras de colores originales y vista previa sin guardar hasta confirmar.",
-    "Configuración compacta, alineación de cuentas locales y eliminación de encabezados redundantes.",
-    "Conversión de la salida localizada de ipconfig desde la página de códigos OEM de Windows a UTF-8, tanto en consola interactiva como en captura directa.",
-    "`sys tasks`, `task list` y `task show`: consultas Task Scheduler 2.0 COM, detalle, XML y exportación.",
-    "`notsh dns`: consultas DNS directas UDP/TCP, tipos A, AAAA, PTR, CNAME, MX, TXT, SRV, NS y SOA, TTL y servidor explícito.",
-    "`sys resources`: CPU, RAM, E/S, red ETW y conexiones por proceso; vista interactiva y exportación.",
-    "`sys perf`: objetos, contadores, instancias y muestreo PDH.",
-    "`sys prefetch`: lectura SCCA/PF y MAM, fechas internas, ejecuciones y referencias.",
-    "Ayudas, README, autocompletado y CSV/JSON de las consultas nuevas."
+    "Formatter compartido: normalización de saltos de línea Windows en informes humanos, sin alterar CSV/JSON/XML ni los protocolos de terminal.",
+    "Visor común para registros extensos elegibles, con navegación, folio real e inspección de detalle.",
+    "`sys events`: vista compacta de fecha, nivel, ID, origen y descripción; Enter abre el registro íntegro.",
+    "`notsh conflicts`: resumen de observaciones ARP y separación explícita entre falta de datos y ausencia de conflictos observados.",
+    "Evidencia visual de eventos, detalle y conflictos incorporada al flujo de publicación.",
+    "Sin cambios en isla, fondo ni logotipo."
   ],
   "setup": {
-    "name": "SST-Setup-0.1.15-blue.2.exe",
-    "url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.2/SST-Setup-0.1.15-blue.2.exe",
-    "sha256": "f62b5d938d6925a60b70cce75394b1c4d9fb8bf6493126dd149f0f3c66d4d3c9",
-    "size": 73340047,
+    "name": "SST-Setup-0.1.15-blue.3.exe",
+    "url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.3/SST-Setup-0.1.15-blue.3.exe",
+    "sha256": "87a61d01e20f0b3594e4cb83f316aaf9ea49257094fc221141df8d64c8efccaf",
+    "size": 73374351,
     "single_use": true,
-    "package_id": "4d36e440413c52300c5c85947862b6a3"
+    "package_id": "14bb28be9ce0e77f5379f566407595fb"
   }
 }
