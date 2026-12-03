@@ -1,27 +1,27 @@
 {
   "schema": 1,
-  "version": "0.1.15-blue.4",
+  "version": "0.1.15-blue.5",
   "channel": "blue",
-  "published_at": "2026-12-03T16:32:28.7748812+00:00",
-  "asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.4/sst.exe",
-  "sha256": "cf7df83eb34ae002c5e43eb722b0806143ab9aa27fa03dba7266867d08106592",
-  "size": 64171520,
-  "updater_asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.4/sst-updater.exe",
-  "updater_sha256": "ca92aaa052d91f198041785727f29be31ad6718f9a8dc8d033be32d44a8998da",
+  "published_at": "2026-12-03T17:02:49.6751387+00:00",
+  "asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.5/sst.exe",
+  "sha256": "a043cb2d3429aeddb8c1881ede0de8aa3be2741fa88968a13b564f78f7c56231",
+  "size": 64230912,
+  "updater_asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.5/sst-updater.exe",
+  "updater_sha256": "46713cd0f9b843975425723df7a25668bfef7e1c84b4321fa0701a37a658a121",
   "updater_size": 433664,
   "changes": [
-    "Transferencia: progreso segmentado del kit compartido, con relleno proporcional desde la izquierda y desaparición al concluir; no se reutiliza la marca angular de selección.",
-    "Escalas lineales compartidas ancladas a la izquierda.",
-    "Clic simple no selecciona una celda; selección vacía eliminada y coordenadas antiguas invalidadas al cambiar la salida activa.",
-    "Visor compartido reconoce tablas sin título y cabeceras con unidades de tasas; se conservan registros completos.",
-    "Sin cambios de isla, fondo ni logotipo."
+    "Progreso segmentado reservado a upgrade de SST y paquetes. Las descargas ordinarias conservan su componente propio.",
+    "Formatter: roles distintos para navegación, fila activa, acciones de teclado, estados, bloqueos y proporciones reales. CPU/RAM conservan escalas lineales.",
+    "Superficies derivadas de paleta; tabla de red compartida y resumen real de cuentas.",
+    "Ayuda HTTP y tratamiento del registro IPListen ausente.",
+    "Capturas adicionales de usuarios, ayuda HTTP y Guide."
   ],
   "setup": {
-    "name": "SST-Setup-0.1.15-blue.4.exe",
-    "url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.4/SST-Setup-0.1.15-blue.4.exe",
-    "sha256": "52b69858aff699d7add5bf9c6ff0af9fbad11a410f18d381bdef93e4a1fa6c29",
-    "size": 73361038,
+    "name": "SST-Setup-0.1.15-blue.5.exe",
+    "url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.5/SST-Setup-0.1.15-blue.5.exe",
+    "sha256": "6978e6aaa06d2fe323d5bcc0f66dd211d07c1a993e6d237fe8155b0b56dc4bad",
+    "size": 73420431,
     "single_use": true,
-    "package_id": "b06d485edbf9708bc964e3d81c287dd6"
+    "package_id": "ebaa0c68c107221a39498db7df09960d"
   }
 }
