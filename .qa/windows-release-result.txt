@@ -1,21 +1,24 @@
 SST Windows release CI report
-Source commit: 6547e1b0e84e185980bbdc6f19eeb6e5aaf460fd
-Run: https://github.com/glitchaka/sst-blueversion/actions/runs/46324945885
-Recorded UTC: 2026-11-29 23:56:36Z
-Compile: success
-Rust tests: success
-Software GUI startup: success
-Packaging: success
+Source commit: 44b7fd1e7cb6902cb6f9bf467b1f2902a05d1b78
+Run: https://github.com/glitchaka/sst-blueversion/actions/runs/47109974193
+Recorded UTC: 2026-12-03 12:55:10Z
+Compile: failure
+Rust tests: skipped
+Software GUI startup: skipped
+Packaging: skipped
 Compiler log tail:
     Updating crates.io index
-   Compiling windows v0.62.2
-   Compiling sst v0.1.15-blue.2 (D:\a\sst-blueversion\sst-blueversion)
-   Compiling fontique v0.11.1
-   Compiling i-slint-common v1.18.1
-   Compiling parley v0.11.1
-   Compiling i-slint-core v1.18.1
-   Compiling i-slint-renderer-software v1.18.1
-   Compiling i-slint-backend-winit v1.18.1
-   Compiling i-slint-backend-selector v1.18.1
-   Compiling slint v1.18.1
-    Finished `release` profile [optimized] target(s) in 7m 01s
+   Compiling sst v0.1.15-blue.3 (D:\a\sst-blueversion\sst-blueversion)
+error[E0599]: no associated function or constant named `browse_large_report` found for struct `formatter::Formatter` in the current scope
+   --> src\adapters\terminal\embedded.rs:188:77
+    |
+188 | ...                   let viewed=result.status==0&&Formatter::browse_large_report(
+    |                                                               ^^^^^^^^^^^^^^^^^^^ associated function or constant not found in `formatter::Formatter`
+    |
+   ::: src\presentation\formatter.rs:177:1
+    |
+177 | pub struct Formatter;
+    | -------------------- associated function or constant `browse_large_report` not found for this struct
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `sst` (bin "sst") due to 1 previous error
