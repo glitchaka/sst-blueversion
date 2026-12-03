@@ -45,6 +45,10 @@ pub(in crate::presentation) fn semantic_components(screen:&vt100::Screen)->Vec<R
                 let start=col;while col<cols&&surface(row,col)==Some(rgb){col+=1;}
                 marks.push(ReportGraphic{row,rows:1,start,end:col,kind:if rgb==super::COMPACT_TITLE_RGB{13}else{28},ratio:0.,tone:0});continue;
             }
+            if let Some(tone)=super::decode_dynamic_marker(rgb){
+                let start=col;while col<cols&&surface(row,col)==Some(rgb){col+=1;}
+                marks.push(ReportGraphic{row,rows:1,start,end:col,kind:32,ratio:0.,tone});continue;
+            }
             if let Some(ratio)=super::decode_threshold_marker(rgb){
                 let start=col;while col<cols&&surface(row,col)==Some(rgb){col+=1;}
                 if col-start>=5{marks.push(ReportGraphic{row,rows:1,start,end:col,kind:29,ratio,tone:if ratio>=super::LOSS_CRITICAL_PERCENT/100.{2}else{0}});}continue;
@@ -104,6 +108,12 @@ pub(in crate::presentation) fn semantic_components(screen:&vt100::Screen)->Vec<R
             let tone=match metric.role(value,None){super::Role::Failure=>2,super::Role::Warning=>1,_=>0};
             marks.push(ReportGraphic{row,rows:height,start,end:col,kind,ratio:value/100.,tone});
         }
+    }
+    // Feature regions explicitly reserve three rows. Draw a separator only
+    // in the empty gap between two real adjacent data fields.
+    for r in 0..rows.saturating_sub(2){
+        let feature=|c:u16|matches!(surface(r,c),Some(super::FEATURE_RGB|super::FEATURE_ALT_RGB))&&surface(r,c)==surface(r+1,c)&&surface(r,c)==surface(r+2,c);
+        let mut c=0;while c<cols{if !feature(c){c+=1;continue;}while c<cols&&feature(c){c+=1;}let gap=c;while c<cols&&!feature(c){c+=1;}if c<cols&&c-gap==3&&(r..r+3).all(|rr|(gap..c).all(|cc|screen.cell(rr,cc).is_none_or(|v|v.contents().trim().is_empty()))){marks.push(ReportGraphic{row:r,rows:3,start:gap+1,end:gap+2,kind:31,ratio:0.,tone:0});}}
     }
     let mut row=0;
     while row<rows {

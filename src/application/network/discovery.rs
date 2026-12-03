@@ -1449,7 +1449,7 @@ fn render_wrapped_prompt(prefix: &str, text: &str, terminal_width: usize) -> Str
 fn render_monitor_rows(
     rows:&[(String,ScanRow)],misses:&HashMap<String,u8>,width:usize,max_rows:usize,
 )->String{
-    use crate::presentation::formatter::{monitor_table,MonitorRecord,Role};
+    use crate::presentation::formatter::{monitor_live_table,MonitorRecord,Role};
     if rows.is_empty(){return Role::Label.paint("Buscando equipos. Todavía no se detectan dispositivos en la red.");}
     let width=width.saturating_sub(3).max(18);
     let all=["IP","EQUIPO","MAC","FABRICANTE","VÍA","RESP","ESTADO","INVENTARIO"];
@@ -1468,7 +1468,7 @@ fn render_monitor_rows(
         MonitorRecord{values:indices.iter().map(|&i|values[i].clone()).collect(),selected:false,previous:None}
     }).collect::<Vec<_>>();
     let mut out=String::new();
-    monitor_table(&mut out,&headers,&records,width,records.len());
+    monitor_live_table(&mut out,&headers,&records,width,records.len());
     if rows.len()>records.len(){out.push_str(&Role::Label.paint(&format!("+ {} equipos; consulta el historial de presencia.",rows.len()-records.len())));out.push('\n');}
     if indices.len()<all.len(){out.push_str(&Role::Label.paint("Vista compacta; historial de presencia para todos los campos."));out.push('\n');}
     out

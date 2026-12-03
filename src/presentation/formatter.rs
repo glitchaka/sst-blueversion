@@ -1521,6 +1521,12 @@ pub struct MonitorRecord {
 /// Shared measured table for fixed-height monitors. Selection, alignment,
 /// semantic tones, column allocation and row surfaces belong here.
 pub fn monitor_table(buffer:&mut String,headers:&[&str],records:&[MonitorRecord],width:usize,row_budget:usize) {
+    measured_table(buffer,headers,records,width,row_budget,false);
+}
+pub fn monitor_live_table(buffer:&mut String,headers:&[&str],records:&[MonitorRecord],width:usize,row_budget:usize) {
+    measured_table(buffer,headers,records,width,row_budget,true);
+}
+fn measured_table(buffer:&mut String,headers:&[&str],records:&[MonitorRecord],width:usize,row_budget:usize,live:bool) {
     let count=headers.len();
     if count==0{return;}
     let prefix=2usize;
@@ -1529,17 +1535,16 @@ pub fn monitor_table(buffer:&mut String,headers:&[&str],records:&[MonitorRecord]
     // unchanged when selection moves. The selected outline uses this margin.
     let tail=if records.iter().any(|r|r.selected){(width/10).max(2)}else{0};
     let budget=width.saturating_sub(prefix+gap*(count-1)+tail);
+    let schema=headers.join("  ");let style=TableStyle::from_header(&schema);
     let mut sizes=headers.iter().map(|s|display_width(s).max(3)).collect::<Vec<_>>();
     for record in records {
-        for (i,value) in record.values.iter().take(count).enumerate(){sizes[i]=sizes[i].max(display_width(value));}
+        for (i,value) in record.values.iter().take(count).enumerate(){sizes[i]=sizes[i].max(display_width(value)+usize::from(live&&style.status==Some(i))*2);}
     }
     while sizes.iter().sum::<usize>()>budget {
         let Some((i,_))=sizes.iter().enumerate().filter(|(_,w)|**w>1).max_by_key(|(_,w)|**w)else{break;};
         sizes[i]-=1;
     }
     let numeric=(0..count).map(|i|!records.is_empty()&&records.iter().all(|row|row.values.get(i).is_some_and(|v|v.trim().parse::<f64>().is_ok()))).collect::<Vec<_>>();
-    let schema=headers.join("  ");
-    let style=TableStyle::from_header(&schema);
     let pad=|value:&str,i:usize,right:bool|{
         let part=shorten(value,sizes[i]);
         let blank=" ".repeat(sizes[i].saturating_sub(display_width(&part)));
@@ -1563,9 +1568,15 @@ pub fn monitor_table(buffer:&mut String,headers:&[&str],records:&[MonitorRecord]
             let part=shorten(value,sizes[i]);
             let blank=" ".repeat(sizes[i].saturating_sub(display_width(&part)));
             if numeric[i]{row.push_str(&blank);}
-            if !record.selected&&style.state_column(i)&&part==value{row.push_str(&paint_state_cell(&part,tone));}
-            else{row.push_str(tone);row.push_str(&part);row.push_str(RESET);}
-            if !numeric[i]{row.push_str(&blank);}
+            let dynamic=live&&!record.selected&&style.status==Some(i)&&part==value&&!numeric[i]&&blank.len()>=2;
+            if dynamic&&matches!(tone,GOOD|CAUTION|BAD){
+                let state=if tone==GOOD{0}else if tone==CAUTION{1}else{2};
+                row.push_str(&background((18,232,state)));row.push_str(tone);row.push_str(&part);row.push_str("  ");row.push_str(RESET);row.push_str(&blank[2..]);
+            }else{
+                if !record.selected&&style.state_column(i)&&part==value{row.push_str(&paint_state_cell(&part,tone));}
+                else{row.push_str(tone);row.push_str(&part);row.push_str(RESET);}
+                if !numeric[i]{row.push_str(&blank);}
+            }
         }
         if record.selected{row.push_str(&" ".repeat(tail));}
         buffer.push_str(&preserve_band(&row,band));buffer.push_str("\r\n");
@@ -1875,6 +1886,7 @@ impl ExpandableFields {
 pub(super) const NAV_FOLIO_RGB:(u8,u8,u8)=(18,229,1);
 pub(super) const NAV_SELECTED_RGB:(u8,u8,u8)=(18,229,2);
 pub(super) const NAV_ACTION_RGB:(u8,u8,u8)=(18,229,3);
+pub(super) fn decode_dynamic_marker(rgb:(u8,u8,u8))->Option<i32>{(rgb.0==18&&rgb.1==232&&rgb.2<=2).then_some(i32::from(rgb.2))}
 pub(super) const COMPACT_TITLE_RGB:(u8,u8,u8)=(18,229,4);
 pub(super) const NUMERIC_FOLIO_RGB:(u8,u8,u8)=(18,229,5);
 // Existing operational critical threshold for packet loss, not a fabricated

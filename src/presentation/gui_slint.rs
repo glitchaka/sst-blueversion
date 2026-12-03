@@ -170,7 +170,7 @@ const NERD_FONT_BYTES: &[u8] = crate::application::system::SST_TERMINAL_FONT_BYT
 slint::slint! {
     import { ConfigForm, ConfigField } from "config_form.slint";
     import { EditorialDemo } from "editorial_demo.slint";
-    import { AngularMark, CutFrame, Registration, FieldBracket, SteppedDivider, AsymmetricHeader, ActiveRecord, OptionSelector, SuggestionRow, InputCaret } from "graphic_kit.slint";
+    import { AngularMark, CutFrame, Registration, FieldBracket, SteppedDivider, AsymmetricHeader, ActiveRecord, OptionSelector, SuggestionRow, InputCaret, ClippedPanel, ActionFace, ExpansionRule, DatumDivider, DynamicState } from "graphic_kit.slint";
     import { RingEight, RadialTwenty, SegmentedProgress, IndeterminateWait, ActivityScale, HatchedTransfer, AngularTransfer } from "graphic_kit.slint";
     import { WarningTriangle, StateBadge } from "graphic_kit.slint";
     import { LinearScale, ThresholdScale, ProportionalReadout, ContinuityCell, RouteBranch, RailFolio, CompactRule, MetadataTab } from "graphic_kit.slint";
@@ -422,6 +422,11 @@ slint::slint! {
                 width: mark.w * 1px; height: mark.h * 1px;
                 ink: OutputTheme.track; line: OutputTheme.rule;
             }
+            for mark in root.report-graphics : DynamicState {
+                visible: !root.keygen-visible && root.demo-page == 0 && mark.kind == 32;
+                x: mark.x * 1px; y: mark.y * 1px; width: mark.w * 1px; height: mark.h * 1px;
+                ink: mark.tone == 2 ? OutputTheme.failure : mark.tone == 1 ? OutputTheme.warning : OutputTheme.success-surface;
+            }
             for mark in root.report-graphics : StateBadge {
                 visible: !root.keygen-visible && root.demo-page == 0 && mark.kind == 4 && (mark.tone == 0 || mark.tone == 2);
                 x: mark.x * 1px; y: mark.y * 1px;
@@ -497,9 +502,10 @@ slint::slint! {
                     width: parent.width; height: parent.height; ratio: mark.ratio; threshold: 0.05;
                     ink: mark.tone == 2 ? OutputTheme.failure : OutputTheme.success; track: OutputTheme.track; limit: OutputTheme.warning;
                 }
-                if mark.kind == 28 : Rectangle {
-                    x: max(0px,parent.width - 1px); y: 0px; width: 1px; height: parent.height; background: OutputTheme.rule;
+                if mark.kind == 28 : DatumDivider {
+                    x: max(0px,parent.width - 1px); y: 0px; width: 1px; height: parent.height; ink: OutputTheme.rule;
                 }
+                if mark.kind == 31 : DatumDivider { width: parent.width; height: parent.height; ink: OutputTheme.rule; }
                 if mark.kind == 30 : Registration {
                     width: parent.width; height: parent.height; outline: OutputTheme.success; thickness: 1.5px;
                 }
@@ -521,9 +527,8 @@ slint::slint! {
                 }
                 if mark.kind == 12 : Text { width: parent.width; height: parent.height; text: (mark.tone < 10 ? "0" : "") + mark.tone; color: OutputTheme.accent; font-size: min(16px,parent.height * 0.85); font-weight: 700; horizontal-alignment: right; vertical-alignment: center; }
                 if mark.kind == 13 : CompactRule { width: min(36px,parent.width); height: parent.height; ink: OutputTheme.rule; }
-                if mark.kind == 17 : Rectangle {
-                    x: 0px; y: max(0px,parent.height - 1px); width: parent.width; height: 1px; background: OutputTheme.rule;
-                    Rectangle { x: 0px; y: 0px; width: min(30px,parent.width); height: 1px; background: OutputTheme.accent; }
+                if mark.kind == 17 : ExpansionRule {
+                    x: 0px; y: max(0px,parent.height - 1px); width: parent.width; height: 1px; ink: OutputTheme.rule;
                 }
                 if mark.kind == 6 : Registration {
                     width: parent.width; height: parent.height; outline: OutputTheme.accent; thickness: 1px;
@@ -627,7 +632,7 @@ slint::slint! {
             property <length> footer-width: max(0px, self.width - 2 * self.corner-inset);
             property <length> accept-width: min(150px, max(0px, (self.footer-width - 6px) * 0.53));
             property <length> cancel-width: min(130px, max(0px, self.footer-width - self.accept-width - 6px));
-            CutFrame { width: parent.width; height: parent.height; ink: OutputTheme.track; outline: OutputTheme.rule; thickness: 1px; }
+            ClippedPanel { width: parent.width; height: parent.height; ink: transparent; line: OutputTheme.rule; flag: OutputTheme.accent; }
             RailFolio { x: 5px; y: 0px; width: 14px; height: parent.line-height; ink: OutputTheme.accent; line: OutputTheme.track; }
             Text {
                 x: 24px; y: 1px; width: max(0px, parent.width - parent.corner-inset - parent.detail-width - 28px); height: max(1px, parent.line-height - 2px);
@@ -661,15 +666,13 @@ slint::slint! {
             Rectangle {
                 x: parent.corner-inset; y: parent.line-height * 4 + 2px; width: parent.accept-width; height: max(1px, parent.line-height - 5px);
                 background: transparent;
-                CutFrame { width: parent.width; height: parent.height; ink: OutputTheme.rail; outline: OutputTheme.accent; thickness: 1px; }
-                Text { x: 3px; y: 0px; width: max(0px, parent.width - 6px); height: parent.height; text: "ENTER / ACEPTAR"; color: OutputTheme.text; font-size: min(11px, parent.height * 0.76, parent.width / 9); horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+                ActionFace { width: parent.width; height: parent.height; label: "ENTER / ACEPTAR"; ink: OutputTheme.accent; line: transparent; text-ink: OutputTheme.on-accent; type-size: min(11px,parent.height * 0.76,parent.width / 9); }
                 TouchArea { clicked => { root.completion-action(-2); terminal-focus.focus(); } }
             }
             Rectangle {
                 x: parent.corner-inset + parent.accept-width + 6px; y: parent.line-height * 4 + 2px; width: parent.cancel-width; height: max(1px, parent.line-height - 5px);
                 background: transparent;
-                CutFrame { width: parent.width; height: parent.height; outline: OutputTheme.rule; thickness: 1px; }
-                Text { x: 3px; y: 0px; width: max(0px, parent.width - 6px); height: parent.height; text: "ESC / CANCELAR"; color: OutputTheme.text; font-size: min(11px, parent.height * 0.76, parent.width / 8.4); horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+                ActionFace { width: parent.width; height: parent.height; label: "ESC / CANCELAR"; ink: transparent; line: OutputTheme.rule; text-ink: OutputTheme.text; type-size: min(11px,parent.height * 0.76,parent.width / 8.4); }
                 TouchArea { clicked => { root.completion-action(-1); terminal-focus.focus(); } }
             }
         }
@@ -1141,7 +1144,8 @@ impl ReportGraphic {
             15|16|19=>(x+scale,y+scale,(width-2.*scale).max(1.),(height-2.*scale).max(1.)),
             10|11|12|18|24=>(x,y+2.*scale,width,(h-4.*scale).max(1.)),
             14=>(x,y+scale,width,(height-2.*scale).max(1.)),
-            20|21|22|25|27|28|30=>(x,y+scale,width,(h-2.*scale).max(1.)),
+            20|21|22|25|27|28|30|32=>(x,y+scale,width,(h-2.*scale).max(1.)),
+            31=>(x+w*0.5,y+scale,scale,(height-2.*scale).max(1.)),
             4=>((x-scale).max(0.),y+scale,width+2.*scale,(h-2.*scale).max(1.)),
             5|6=>(x,y+2.*scale,width,(h-4.*scale).max(1.)),
             _=>(x,y+h-2.*scale,width,2.*scale),
@@ -1618,7 +1622,7 @@ impl TerminalModel {
             // Every background component is behind the glyph surface. Open
             // only the regions reserved for it, including metadata and selection,
             // so it remains visible even with an opaque terminal background.
-            for graphic in graphics.iter().filter(|g|matches!(g.kind,0|20|21|22|25) || (g.kind==4 && (g.tone==0 || g.tone==2))) {
+            for graphic in graphics.iter().filter(|g|matches!(g.kind,0|20|21|22|25|32) || (g.kind==4 && (g.tone==0 || g.tone==2))) {
                 let (x,y,w,h)=graphic.pixels((left_pad,top_pad,cell_width,cell_height),self.scale);
                 let x0=x.floor().max(0.) as u32;
                 let y0=y.floor().max(0.) as u32;
@@ -1668,6 +1672,7 @@ impl TerminalModel {
                         || matches!((r,g,b),crate::presentation::formatter::NAV_FOLIO_RGB|crate::presentation::formatter::NAV_SELECTED_RGB|crate::presentation::formatter::NAV_ACTION_RGB|crate::presentation::formatter::COMPACT_TITLE_RGB|crate::presentation::formatter::NUMERIC_FOLIO_RGB)
                         || crate::presentation::formatter::decode_proportion_marker((r,g,b)).is_some()
                         || crate::presentation::formatter::decode_threshold_marker((r,g,b)).is_some()
+                        || crate::presentation::formatter::decode_dynamic_marker((r,g,b)).is_some()
                         || crate::presentation::formatter::decode_activity_marker((r,g,b)).is_some()
                         || crate::presentation::formatter::decode_metric_marker((r,g,b)).is_some()
                         || matches!((r,g,b),crate::presentation::formatter::CONTINUITY_OK_RGB|crate::presentation::formatter::CONTINUITY_LOST_RGB)
@@ -1729,6 +1734,7 @@ impl TerminalModel {
                     if native_heading && role==Some(Role::Title) {fg=kit.acid;}
                     if graphics.iter().any(|g|g.kind==22&&row==g.row&&col>=g.start&&col<g.end){fg=kit.ink;}
                     if let Some(badge)=filled_badge {fg=if badge.tone==2 {kit.on_failure}else{kit.on_success};}
+                    if let Some(state)=graphics.iter().find(|g|g.kind==32&&row==g.row&&col>=g.start&&col<g.end){fg=if state.tone==2{kit.on_failure}else if state.tone==1{readable_ink(kit.amber)}else{kit.on_success};}
                     let font_px=if role.is_some(){font_pixels(role,font_px,cell_width,cell_height)}else{font_px};
                     let font_key=font_px.round().max(1.0) as u16;
                     let font_px=font_key as f32;

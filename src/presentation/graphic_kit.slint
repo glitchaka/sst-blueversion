@@ -309,3 +309,48 @@ export component InputCaret inherits Rectangle {
     in property <bool> blink: true;
     background: root.blink ? root.ink : transparent;
 }
+
+export component ClippedPanel inherits Rectangle {
+    in property <color> ink: transparent;
+    in property <color> line;
+    in property <color> flag;
+    background: transparent;
+    Path {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        viewbox-width: 100; viewbox-height: 100; fit: fill;
+        commands: "M 0 18 L 8 0 L 88 0 L 100 22 L 100 82 L 92 100 L 12 100 L 0 78 Z";
+        fill: root.ink; stroke: root.line; stroke-width: 1.5px;
+    }
+    Path {
+        x: 0px; y: 0px; width: min(26px,parent.width); height: min(8px,parent.height);
+        viewbox-width: 100; viewbox-height: 100; fit: fill;
+        commands: "M 0 20 L 0 0 L 28 0 L 22 100 L 0 100 Z";
+        fill: root.flag; stroke: transparent; stroke-width: 0px;
+    }
+}
+export component ActionFace inherits Rectangle {
+    in property <string> label;
+    in property <color> ink;
+    in property <color> line;
+    in property <color> text-ink;
+    in property <length> type-size: 12px;
+    background: transparent;
+    CutFrame { width: parent.width; height: parent.height; ink: root.ink; outline: root.line; thickness: 1px; }
+    Text { x: 4px; y: 0px; width: max(0px,parent.width - 8px); height: parent.height;
+        text: root.label; color: root.text-ink; font-family: "Cascadia Mono"; font-size: root.type-size;
+        font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+    }
+}
+export component ExpansionRule inherits Rectangle {
+    in property <color> ink;
+    background: root.ink;
+}
+export component DatumDivider inherits Rectangle {
+    in property <color> ink;
+    background: root.ink;
+}
+export component DynamicState inherits Rectangle {
+    in property <color> ink;
+    background: transparent;
+    AngularMark { width: parent.width; height: parent.height; ink: root.ink; }
+}
