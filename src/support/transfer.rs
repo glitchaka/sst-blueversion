@@ -16,8 +16,12 @@ use libcaca::{Canvas, Color};
 
 use crate::adapters::terminal::io;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TransferKind { Download, Upgrade }
+
 #[derive(Clone, Debug)]
 pub struct TransferSnapshot {
+    pub kind: TransferKind,
     pub received: u64,
     pub expected: Option<u64>,
     pub bytes_per_second: f64,
@@ -28,6 +32,7 @@ pub struct TransferSnapshot {
 impl TransferSnapshot {
     fn new(_label: &str, received: u64, expected: Option<u64>, rate: f64) -> Self {
         Self {
+            kind: TransferKind::Download,
             received,
             expected: expected.filter(|value| *value > 0),
             bytes_per_second: rate,
@@ -35,6 +40,8 @@ impl TransferSnapshot {
             updated_at: Instant::now(),
         }
     }
+
+    fn with_kind(mut self,kind:TransferKind)->Self { self.kind=kind; self }
 
     pub fn fraction(&self) -> f32 {
         self.expected
@@ -157,6 +164,7 @@ pub fn run(
     destination: &Path,
     expected: Option<u64>,
     label: &str,
+    kind: TransferKind,
 ) -> Result<Output> {
     let embedded = io::output_sender().is_some();
     let cli_terminal = !embedded && std::io::stdout().is_terminal();
@@ -174,7 +182,7 @@ pub fn run(
     if embedded {
         let label: String = label.chars().filter(|c| !c.is_control()).collect();
         io::write_raw(format!("\x1b[?25l\r\x1b[2K{label}\r\n\r\n\r\n").as_bytes())?;
-        *transfer_state().lock().unwrap_or_else(|e| e.into_inner()) = Some(TransferSnapshot::new(&label, 0, expected, 0.0));
+        *transfer_state().lock().unwrap_or_else(|e| e.into_inner()) = Some(TransferSnapshot::new(&label, 0, expected, 0.0).with_kind(kind));
     } else if cli_terminal {
         io::write_raw(b"\x1b[?25l\r\x1b[2K")?;
     }
@@ -187,7 +195,7 @@ pub fn run(
             if embedded {
                 let now=Instant::now();
                 let rate=current.saturating_sub(previous_bytes) as f64 / now.duration_since(previous_at).as_secs_f64().max(0.001);
-                *transfer_state().lock().unwrap_or_else(|e| e.into_inner()) = Some(TransferSnapshot::new(label,current,expected,rate));
+                *transfer_state().lock().unwrap_or_else(|e| e.into_inner()) = Some(TransferSnapshot::new(label,current,expected,rate).with_kind(kind));
                 previous_bytes=current; previous_at=now;
             } else {
                 let rate = current as f64 / started.elapsed().as_secs_f64().max(0.001);

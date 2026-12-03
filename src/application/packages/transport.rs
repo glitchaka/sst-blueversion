@@ -144,7 +144,7 @@ pub(super) fn get(url: &str) -> Result<Vec<u8>> {
     Ok(output.stdout)
 }
 
-pub(super) fn download(url: &str, destination: &Path, size: Option<u64>) -> Result<()> {
+pub(super) fn download(url: &str, destination: &Path, size: Option<u64>,kind:crate::support::transfer::TransferKind) -> Result<()> {
     validate_https(url)?;
     let mut command = Command::new(curl_program()?);
     command.args([
@@ -161,7 +161,7 @@ pub(super) fn download(url: &str, destination: &Path, size: Option<u64>) -> Resu
     ]);
     command.arg(destination).arg(url);
     configure_hidden(&mut command);
-    let output = crate::support::transfer::run(&mut command, destination, size, "INSTP")?;
+    let output = crate::support::transfer::run(&mut command, destination, size, "INSTP",kind)?;
     if !output.status.success() {
         let _ = std::fs::remove_file(destination);
         anyhow::bail!(

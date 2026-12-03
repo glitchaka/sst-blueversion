@@ -210,6 +210,10 @@ impl PackageService {
     }
 
     pub fn install_with_persistence(&self, id: &str, persistent: bool) -> Result<InstallReport> {
+        self.install_with_kind(id,persistent,crate::support::transfer::TransferKind::Download)
+    }
+
+    fn install_with_kind(&self,id:&str,persistent:bool,kind:crate::support::transfer::TransferKind)->Result<InstallReport>{
         self.reconcile_for_functional_release()?;
         validate_identifier(id)?;
         let package = self
@@ -230,7 +234,7 @@ impl PackageService {
         }
 
         let resolved = resolve_source(&package)?;
-        let archive = self.obtain_source(&package, &resolved)?;
+        let archive = self.obtain_source(&package, &resolved,kind)?;
         self.install_archive(&package, &archive, &resolved, persistent)
     }
 
@@ -430,7 +434,7 @@ impl PackageService {
                     output.push(format!("{}: ya tiene la última versión ({})",
                         installed.id, installed.version));
                 } else {
-                    let report = self.install_with_persistence(&installed.id, installed.persistent)?;
+                    let report = self.install_with_kind(&installed.id, installed.persistent,crate::support::transfer::TransferKind::Upgrade)?;
                     output.push(format!("{}: {} -> {} (módulo nativo)",
                         installed.id, installed.version, report.package.version));
                 }
@@ -447,7 +451,7 @@ impl PackageService {
                 continue;
             }
             let previous = installed.version.clone();
-            let report = self.install_with_persistence(&installed.id, installed.persistent)?;
+            let report = self.install_with_kind(&installed.id, installed.persistent,crate::support::transfer::TransferKind::Upgrade)?;
             output.push(format!("{}: {} -> {} ({})",
                 installed.id, previous, report.package.version,
                 if report.package.persistent { "persistente" } else { "temporal" }));
@@ -654,6 +658,7 @@ impl PackageService {
         &self,
         package: &PackageManifest,
         source: &ResolvedSource,
+        kind: crate::support::transfer::TransferKind,
     ) -> Result<PathBuf> {
         let safe_name = format!(
             "{}__{}__{}",
@@ -675,7 +680,7 @@ impl PackageService {
             fs::remove_file(&destination)?;
         }
 
-        download(&source.url, &destination, source.size)?;
+        download(&source.url, &destination, source.size,kind)?;
         if let Some(expected) = source.sha256.as_deref() {
             if !sha256_matches(&destination, expected)? {
                 let _ = fs::remove_file(&destination);

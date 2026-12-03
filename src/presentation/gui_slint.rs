@@ -171,7 +171,7 @@ slint::slint! {
     import { ConfigForm, ConfigField } from "config_form.slint";
     import { EditorialDemo } from "editorial_demo.slint";
     import { AngularMark, CutFrame, Registration, FieldBracket, SteppedDivider, AsymmetricHeader } from "graphic_kit.slint";
-    import { RingEight, SegmentedProgress, IndeterminateWait, ActivityScale, HatchedTransfer } from "graphic_kit.slint";
+    import { RingEight, SegmentedProgress, IndeterminateWait, ActivityScale, HatchedTransfer, AngularTransfer } from "graphic_kit.slint";
     import { WarningTriangle, StateBadge } from "graphic_kit.slint";
     import { LinearScale, ProportionalReadout, ContinuityCell, RouteBranch, RailFolio, CompactRule, MetadataTab } from "graphic_kit.slint";
     export struct CompletionItem { label: string, swatches: [color] }
@@ -224,6 +224,7 @@ slint::slint! {
         in property <float> transfer-ratio: 0.0;
         in property <bool> transfer-stalled: false;
         in property <bool> transfer-known-total: false;
+        in property <bool> transfer-upgrade: false;
         in property <int> transfer-phase;
 
         background: transparent;
@@ -235,13 +236,17 @@ slint::slint! {
         track := Rectangle {
             x: 4px; y: parent.row-height * 0.23; width: max(1px,parent.width - parent.value-width - 12px); height: max(1px,parent.row-height * 0.54);
             background: transparent; clip: true;
-            if root.transfer-known-total && !root.transfer-stalled : SegmentedProgress {
+            if root.transfer-known-total && root.transfer-upgrade : SegmentedProgress {
                 x: 0px; y: 0px; width: parent.width; height: parent.height;
-                ratio: root.transfer-ratio; ink: OutputTheme.accent; track: OutputTheme.track;
+                ratio: root.transfer-ratio; ink: root.transfer-stalled ? OutputTheme.warning : OutputTheme.success; track: OutputTheme.track;
             }
-            if root.transfer-known-total && root.transfer-stalled : HatchedTransfer {
+            if root.transfer-known-total && !root.transfer-upgrade && root.transfer-stalled : HatchedTransfer {
                 x: 0px; y: 0px; width: parent.width; height: parent.height;
                 ratio: root.transfer-ratio; ink: OutputTheme.warning; track: OutputTheme.track; line: OutputTheme.rule;
+            }
+            if root.transfer-known-total && !root.transfer-upgrade && !root.transfer-stalled : AngularTransfer {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                ratio: root.transfer-ratio; ink: OutputTheme.accent; track: OutputTheme.track; line: OutputTheme.rule;
             }
             if !root.transfer-known-total : IndeterminateWait {
                 x: 0px; y: 0px; width: parent.width; height: parent.height; phase: root.transfer-phase;
@@ -354,6 +359,7 @@ slint::slint! {
         in property <int> wait-phase;
         in property <bool> transfer-stalled: false;
         in property <bool> transfer-known-total: false;
+        in property <bool> transfer-upgrade: false;
         in property <float> transfer-ratio: 0.0;
         in property <int> transfer-phase;
         in property <string> transfer-percent: "";
@@ -670,6 +676,7 @@ slint::slint! {
             transfer-ratio: root.transfer-ratio;
             transfer-stalled: root.transfer-stalled;
             transfer-known-total: root.transfer-known-total;
+            transfer-upgrade: root.transfer-upgrade;
             transfer-phase: root.transfer-phase;
         }
 
@@ -3050,6 +3057,7 @@ pub fn run() -> Result<()> {
                         ui.set_transfer_phase(((model.blink.elapsed().as_millis()/100)%12) as i32);
                         ui.set_transfer_stalled(progress.bytes_per_second <= 0.0);
                         ui.set_transfer_known_total(progress.expected.is_some());
+                        ui.set_transfer_upgrade(progress.kind==crate::support::transfer::TransferKind::Upgrade);
                         ui.set_transfer_percent(progress.percentage().into());
                         ui.set_transfer_amount(progress.amount().into());
                         ui.set_transfer_speed(progress.speed().into());

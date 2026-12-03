@@ -366,7 +366,7 @@ fn download_impl(
     }
 
     if let Some((total, label)) = progress {
-        let output = crate::support::transfer::run(&mut command, destination, total, label)?;
+        let output = crate::support::transfer::run(&mut command, destination, total, label, crate::support::transfer::TransferKind::Upgrade)?;
         if !output.status.success() {
             bail!("curl no pudo descargar: {}", String::from_utf8_lossy(&output.stderr).trim());
         }

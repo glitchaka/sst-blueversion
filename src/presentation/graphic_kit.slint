@@ -272,3 +272,17 @@ export component CompactRule inherits Rectangle {
     in property <color> ink;
     background: root.ink;
 }
+
+// Known-length ordinary downloads only: a fixed angular track and a clipped
+// left-origin fill. Never used for upgrade or for record selection.
+export component AngularTransfer inherits Rectangle {
+    in property <float> ratio;
+    in property <color> ink;
+    in property <color> track;
+    in property <color> line;
+    background: transparent;
+    AngularMark { x: 0px; y: 0px; width: parent.width; height: parent.height; ink: root.track; outline: root.line; thickness: 1px; }
+    Rectangle { x: 0px; y: 0px; width: parent.width * min(1.0,max(0.0,root.ratio)); height: parent.height; clip: true; background: transparent;
+        AngularMark { x: 0px; y: 0px; width: root.width; height: parent.height; ink: root.ink; }
+    }
+}
