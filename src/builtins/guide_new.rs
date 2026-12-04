@@ -338,6 +338,8 @@ impl GuideBuiltin {
                             }
                             if let Some(text) = manual.as_deref() {
                                 details.push_str(text);
+                            }else{
+                                details.push_str("\nManual no disponible. No se pudo recuperar la documentación de este comando.\n");
                             }
                             let lines = manual_lines(&details, width);
                             let body = Arc::new(lines);

@@ -1487,12 +1487,12 @@ pub fn monitor_row(
     background: &str,
 ) {
     let visible=shorten(text,width);
-    if foreground==HEADING&&background==SURFACE_HEAD {
-        buffer.push_str(&self::background(REPORT_HEADER_RGB));
-    }else{buffer.push_str(background);}
+    let heading=foreground==HEADING&&background==SURFACE_HEAD;
+    let surface=!matches!(background,SURFACE|SURFACE_ALT|SURFACE_HEAD);
+    if heading {buffer.push_str(&self::background(REPORT_HEADER_RGB));}else if surface {buffer.push_str(background);}
     buffer.push_str(foreground);
     buffer.push_str(&visible);
-    buffer.push_str(&" ".repeat(width.saturating_sub(display_width(&visible))));
+    if surface {buffer.push_str(&" ".repeat(width.saturating_sub(display_width(&visible))));}
     buffer.push_str("\x1b[0m\r\n");
 }
 
@@ -1500,14 +1500,15 @@ pub fn monitor_row(
 /// Fixed-width live rows preserve alignment, background and per-cell role.
 pub fn monitor_cells(buffer:&mut String,cells:&[(&str,Role)],width:usize,background:&str){
     let mut used=0;
-    buffer.push_str(background);
+    let surface=!matches!(background,SURFACE|SURFACE_ALT|SURFACE_HEAD);
+    if surface{buffer.push_str(background);}
     for (text,role) in cells{
         if used>=width{break;}
         let part=shorten(text,width-used);
         used+=display_width(&part);
         buffer.push_str(role.ansi());buffer.push_str(&part);
     }
-    buffer.push_str(&" ".repeat(width.saturating_sub(used)));
+    if surface{buffer.push_str(&" ".repeat(width.saturating_sub(used)));}
     buffer.push_str("\x1b[0m\r\n");
 }
 
@@ -1533,7 +1534,7 @@ fn measured_table(buffer:&mut String,headers:&[&str],records:&[MonitorRecord],wi
     let gap=2usize;
     // Reserve the angular tip for every row, keeping column positions
     // unchanged when selection moves. The selected outline uses this margin.
-    let tail=if records.iter().any(|r|r.selected){(width/10).max(2)}else{0};
+    let tail=0usize;
     let budget=width.saturating_sub(prefix+gap*(count-1)+tail);
     let schema=headers.join("  ");let style=TableStyle::from_header(&schema);
     let mut sizes=headers.iter().map(|s|display_width(s).max(3)).collect::<Vec<_>>();
@@ -1551,11 +1552,9 @@ fn measured_table(buffer:&mut String,headers:&[&str],records:&[MonitorRecord],wi
         if right{format!("{blank}{part}")}else{format!("{part}{blank}")}
     };
     let header=headers.iter().enumerate().map(|(i,label)|pad(label,i,numeric[i])).collect::<Vec<_>>().join("  ");
-    monitor_row(buffer,&format!("  {header}"),width,Role::Title.ansi(),TABLE_HEADER);
-    let selected=selected_surface();
-    for (index,record) in records.iter().take(row_budget).enumerate(){
-        let band=if record.selected{selected.as_str()}else if index%2==0{SURFACE}else{SURFACE_ALT};
-        let mut row=Role::Command.paint(if record.selected{"› "}else{"  "});
+    buffer.push_str(&Role::Title.paint(&format!("  {header}")));buffer.push_str("\r\n");
+    for record in records.iter().take(row_budget){
+        let mut row=if record.selected{Role::Command.paint("› ")}else{"  ".to_owned()};
         for i in 0..count {
             if i>0{row.push_str("  ");}
             let value=record.values.get(i).map(String::as_str).unwrap_or("—");
@@ -1579,7 +1578,7 @@ fn measured_table(buffer:&mut String,headers:&[&str],records:&[MonitorRecord],wi
             }
         }
         if record.selected{row.push_str(&" ".repeat(tail));}
-        buffer.push_str(&preserve_band(&row,band));buffer.push_str("\r\n");
+        buffer.push_str(&row);buffer.push_str(RESET);buffer.push_str("\r\n");
     }
     for _ in records.len().min(row_budget)..row_budget{
         monitor_row(buffer,"",width,Role::Detail.ansi(),SURFACE);
@@ -1869,8 +1868,7 @@ impl ExpandableFields {
         let marker=if expanded {"−"}else{"+"};
         let safe=self.title.chars().map(|c|if c.is_control(){'�'}else{c}).collect::<String>();
         let title=shorten(&format!("  {marker} {safe}"),width.saturating_sub(2));
-        let surface=background(if expanded{INSPECTION_RGB}else{EXPANSION_RGB});
-        monitor_row(buffer,&title,width,Role::Command.ansi(),&surface);
+        buffer.push_str(&Role::Command.paint(&title));buffer.push_str("\r\n");
         if !expanded {return;}
         let surface=background(GROUP_FIELDS_RGB);
         for row in self.layout(width) {
@@ -1953,13 +1951,16 @@ pub fn navigation_page(title:&str,lines:&[String],selected:Option<usize>,folio:O
         let value=safe(value);
         if value.trim().is_empty(){out.push_str("\r\n");continue;}
         let value=shorten(&value,width.saturating_sub(3));
-        if selected==Some(i) {
+        if selected.is_none() {
+            let heading=is_section_heading(value.trim())||matches!(value.trim().to_lowercase().trim_end_matches(':'),"uso"|"sintaxis"|"opciones"|"ejemplos"|"permisos"|"recuperación"|"qué hace"|"subcomandos");
+            out.push_str(&if heading{Role::Title.paint(value.trim())}else if value.starts_with("  "){Role::Command.paint(&value)}else{Role::Detail.paint(&value)});
+        }else if selected==Some(i) {
             // A compact selector is a real navigation control; its marker is
             // separate from the table's selected-record surface.
             let clean=value.trim_start_matches(['›','>',' ']);
             if let Some((label,description))=help_pair(clean){
                 out.push_str(&background(NAV_SELECTED_RGB));out.push_str(" › ");out.push_str(COMMAND);out.push_str(label);out.push_str("  ");out.push_str(RESET);
-                out.push_str(&Role::Detail.paint(&shorten(description,width.saturating_sub(display_width(label)+5))));
+                out.push_str("  ");out.push_str(&Role::Detail.paint(&shorten(description,width.saturating_sub(display_width(label)+7))));
             }else{
                 out.push_str(&background(NAV_SELECTED_RGB));out.push_str(" › ");out.push_str(COMMAND);out.push_str(&shorten(clean,width.saturating_sub(5)));out.push_str("  ");out.push_str(RESET);
             }
