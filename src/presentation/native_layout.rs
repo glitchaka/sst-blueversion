@@ -156,7 +156,7 @@ pub(in crate::presentation) fn report_graphics(screen: &vt100::Screen) -> Vec<Re
             (a..=b).all(|c| !has_text(row,c)||role(row,c).is_some_and(|r|r.style().section))
                 && (a..=b).any(|c|screen.cell(row,c).is_some_and(|v|v.contents().chars().any(char::is_alphabetic)))
         });
-        if let Some((start,last)) = title {
+        if let Some((_start,last)) = title {
             if !table && bg(row,0)==Some(REPORT_HEADER_RGB) {
                 // Only an explicitly reserved title region gets native geometry.
                 // Ordinary headings retain their text hierarchy, not ornaments.
