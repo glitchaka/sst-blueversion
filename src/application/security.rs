@@ -850,7 +850,42 @@ impl SecurityTriageService {
         }
 
         let mut out = String::new();
-        append_findings_lf(&mut out, &findings);
+        let mut groups: Vec<(&Finding, String, usize, Vec<String>)> = Vec::new();
+        let mut limitations = std::collections::BTreeSet::new();
+        for finding in &findings {
+            limitations.extend(finding.limitations.iter().cloned());
+            let identity = snapshots.iter().find(|p| p.pid == finding.pid)
+                .filter(|p| !p.exe.is_empty())
+                .map(|p| p.exe.to_ascii_lowercase())
+                .unwrap_or_else(|| format!("unknown:{}", finding.pid));
+            if let Some(group) = groups.iter_mut().find(|g| g.1 == identity && g.0.level == finding.level) {
+                group.2 += 1;
+                for reason in &finding.reasons {
+                    if !group.3.contains(reason) { group.3.push(reason.clone()); }
+                }
+            } else {
+                groups.push((finding, identity, 1, finding.reasons.clone()));
+            }
+        }
+        groups.sort_by(|a, b| b.0.level.cmp(&a.0.level).then_with(|| a.0.pid.cmp(&b.0.pid)));
+        out.push_str(&format!("PROCESOS A REVISAR — {} grupos · {} procesos\n", groups.len(), findings.len()));
+        for (finding, _, count, reasons) in groups.iter().take(8) {
+            out.push_str(&format!("{}  {} · {} instancia(s) · PID {}\n",
+                finding.level.label(), finding.name, count, finding.pid));
+            if let Some(reason) = reasons.first() {
+                out.push_str(&format!("  {}\n", reason));
+            }
+            if reasons.len() > 1 {
+                out.push_str(&format!("  +{} indicios · sys why {}\n", reasons.len() - 1, finding.pid));
+            }
+        }
+        if groups.len() > 8 {
+            out.push_str(&format!("{} grupos adicionales · triage --json\n", groups.len() - 8));
+        }
+        if !limitations.is_empty() {
+            out.push_str(&format!("Cobertura parcial: {} limitaciones distintas.\n", limitations.len()));
+        }
+        out.push_str("Los indicios no confirman por sí solos una amenaza.\n");
         Ok(CommandOutput::ok(out))
     }
 
@@ -2107,24 +2142,6 @@ fn append_findings(out: &mut String, findings: &[Finding]) {
             out.push_str(&format!("           {reason}\r\n"));
         }
         out.push_str("\r\n");
-    }
-}
-
-fn append_findings_lf(out: &mut String, findings: &[Finding]) {
-    for finding in findings.iter().take(20) {
-        out.push_str(&format!(
-            "{}  {} [{}]\n",
-            finding.level.label(),
-            finding.name,
-            finding.pid
-        ));
-        for reason in finding.reasons.iter().take(4) {
-            out.push_str(&format!("  - {reason}\n"));
-        }
-        for limitation in &finding.limitations {
-            out.push_str(&format!("  Incomplete: {limitation}\n"));
-        }
-        out.push('\n');
     }
 }
 
