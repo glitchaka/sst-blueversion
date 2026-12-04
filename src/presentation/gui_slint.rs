@@ -626,16 +626,15 @@ slint::slint! {
             property <length> line-height: root.completion-row-height * 1px;
             // CutFrame removes 8% of the width at the top-right and bottom-left.
             // Keep controls inside the polygon, not merely its rectangular bounds.
-            property <length> corner-inset: self.width * 0.08 + 5px;
-            property <length> row-inset: self.width * 0.03 + 4px;
+            property <length> corner-inset: 8px;
+            property <length> row-inset: 4px;
             property <length> detail-width: min(95px, max(48px, (self.width - self.corner-inset) * 0.30));
             property <length> footer-width: max(0px, self.width - 2 * self.corner-inset);
             property <length> accept-width: min(150px, max(0px, (self.footer-width - 6px) * 0.53));
             property <length> cancel-width: min(130px, max(0px, self.footer-width - self.accept-width - 6px));
-            ClippedPanel { width: parent.width; height: parent.height; ink: transparent; line: OutputTheme.rule; flag: OutputTheme.accent; }
-            RailFolio { x: 5px; y: 0px; width: 14px; height: parent.line-height; ink: OutputTheme.accent; line: OutputTheme.track; }
+            Rectangle { width: parent.width; height: parent.height; background: OutputTheme.track; }
             Text {
-                x: 24px; y: 1px; width: max(0px, parent.width - parent.corner-inset - parent.detail-width - 28px); height: max(1px, parent.line-height - 2px);
+                x: 8px; y: 1px; width: max(0px, parent.width - parent.corner-inset - parent.detail-width - 28px); height: max(1px, parent.line-height - 2px);
                 text: "SUGERENCIAS / " + (root.completion-selected + 1) + " de " + root.completion-count;
                 color: OutputTheme.text; font-family: "Cascadia Mono"; font-size: min(13px,parent.line-height * 0.72); font-weight: 700;
                 vertical-alignment: center; overflow: elide;
@@ -666,13 +665,13 @@ slint::slint! {
             Rectangle {
                 x: parent.corner-inset; y: parent.line-height * 4 + 2px; width: parent.accept-width; height: max(1px, parent.line-height - 5px);
                 background: transparent;
-                ActionFace { width: parent.width; height: parent.height; label: "ENTER / ACEPTAR"; ink: OutputTheme.accent; line: transparent; text-ink: OutputTheme.on-accent; type-size: min(11px,parent.height * 0.76,parent.width / 9); }
+                Text { width: parent.width; height: parent.height; text: "Enter  Aceptar"; color: OutputTheme.accent; font-size: min(11px,parent.height * 0.76); vertical-alignment: center; }
                 TouchArea { clicked => { root.completion-action(-2); terminal-focus.focus(); } }
             }
             Rectangle {
                 x: parent.corner-inset + parent.accept-width + 6px; y: parent.line-height * 4 + 2px; width: parent.cancel-width; height: max(1px, parent.line-height - 5px);
                 background: transparent;
-                ActionFace { width: parent.width; height: parent.height; label: "ESC / CANCELAR"; ink: transparent; line: OutputTheme.rule; text-ink: OutputTheme.text; type-size: min(11px,parent.height * 0.76,parent.width / 8.4); }
+                Text { width: parent.width; height: parent.height; text: "Esc  Cancelar"; color: OutputTheme.muted; font-size: min(11px,parent.height * 0.76); vertical-alignment: center; }
                 TouchArea { clicked => { root.completion-action(-1); terminal-focus.focus(); } }
             }
         }
@@ -1080,11 +1079,8 @@ impl BackgroundCarousel {
 }
 
 fn background_image_opacity(appearance: &TerminalAppearance, focused: bool) -> f32 {
-    let window_opacity = if focused {
-        appearance.focused_opacity
-    } else {
-        appearance.unfocused_opacity
-    };
+    let window_opacity = appearance.focused_opacity;
+    let _ = focused;
     (f32::from(appearance.background_image_opacity) / 100.0)
         * (f32::from(window_opacity) / 100.0)
 }
@@ -1342,11 +1338,7 @@ impl TerminalModel {
     }
 
     fn current_background_opacity(&self) -> u8 {
-        if self.focused {
-            self.appearance.focused_opacity
-        } else {
-            self.appearance.unfocused_opacity
-        }
+        self.appearance.focused_opacity
     }
 
     fn tick(&mut self) {
@@ -2939,7 +2931,7 @@ pub fn run() -> Result<()> {
                     model.borrow_mut().set_focused(focused);
                     ui.set_background_image_opacity(background_image_opacity(&appearance, focused));
                     unsafe {
-                        apply_configured_backdrop(hwnd, &appearance, focused);
+                        apply_configured_backdrop(hwnd, &appearance, true);
                         apply_native_corner_preference(hwnd, &appearance);
                     }
                 }
@@ -2996,7 +2988,7 @@ pub fn run() -> Result<()> {
                 let screen = model.parser.screen();
                 let (wait_row,wait_col)=screen.cursor_position();
                 let blank_row=wait_col==0 && (0..screen.size().1).all(|col|screen.cell(wait_row,col).is_none_or(|cell|cell.contents().trim().is_empty()));
-                let waiting=drawable && model.session.command_busy() && !model.session.raw_mode()
+                let waiting=drawable && model.focused && crate::presentation::formatter::module_loading() && model.session.command_busy() && !model.session.raw_mode() && !screen.alternate_screen()
                     && active_transfer.is_none() && screen.scrollback()==0 && blank_row
                     && model.wait_since.is_some_and(|time|time.elapsed()>=Duration::from_millis(800));
                 ui.set_wait_visible(waiting);
@@ -3040,7 +3032,7 @@ pub fn run() -> Result<()> {
                     let factor=model.scale.max(0.5);
                     ui.set_completion_x(left/factor);
                     ui.set_completion_y((top+f32::from(cursor_row-4)*h)/factor);
-                    ui.set_completion_width((f32::from(model.parser.screen().size().1)*w/factor).min(560.0));
+                    ui.set_completion_width((f32::from(model.parser.screen().size().1)*w/factor).min(if palette_picker { 420.0 } else { 340.0 }));
                     ui.set_completion_row_height(h/factor);
                     ui.set_completion_first(first as i32);
                     ui.set_completion_count(items.len() as i32);

@@ -284,6 +284,11 @@ pub fn decode_console_output(bytes: &[u8]) -> String {
             .map(|b| u16::from_le_bytes([b[0], b[1]])).collect();
         return String::from_utf16_lossy(&wide);
     }
+    // Redirected Unicode Windows tools may omit the UTF-16LE BOM.
+    if bytes.len() >= 4 && bytes.len() % 2 == 0 && bytes.chunks_exact(2).filter(|pair| pair[1]==0).count() > bytes.len()/4 {
+        let wide=bytes.chunks_exact(2).map(|b|u16::from_le_bytes([b[0],b[1]])).collect::<Vec<_>>();
+        return String::from_utf16_lossy(&wide);
+    }
     if let Ok(text) = std::str::from_utf8(bytes) {
         return text.to_owned();
     }

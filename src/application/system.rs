@@ -1465,6 +1465,7 @@ fn events(args: &[String]) -> anyhow::Result<CommandOutput> {
         format!("/c:{count}"),
         "/rd:true".to_owned(),
         format!("/f:{format}"),
+        "/uni:true".to_owned(),
     ];
 
     if let Some(query) = options::value(args, "--query") {
