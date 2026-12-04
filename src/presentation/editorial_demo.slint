@@ -182,7 +182,18 @@ ActionPair { width: parent.width; height: parent.height; engaged: root.selected 
                 background: transparent; clip: true;
                 Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "12 / Expansión"; color: root.selected == 5 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
-DisclosureControl { width: parent.width; height: parent.height; engaged: root.selected == 5 && root.action; cream: root.cream; muted: root.muted; line: root.line; caption-1: (root.selected == 5 && root.action) ? "−  DETALLE" : "+  DETALLE"; caption-2: (root.selected == 5 && root.action) ? "Contenido expandido" : "Enter para probar"; typeface: "Cascadia Mono"; }
+VerticalLayout {
+    width: parent.width; height: self.preferred-height; spacing: 3px;
+    DisclosureControl {
+        engaged: root.selected == 5 && root.action; cream: root.cream; muted: root.muted; line: root.line; caption-1: "DETALLE"; typeface: "Cascadia Mono"; content-height: 46px;
+        Text { x: 0px; y: 0px; width: parent.width; height: 18px; text: "Estado: disponible"; color: root.cream; font-size: 12px; }
+        Text { x: 0px; y: 20px; width: parent.width; height: 18px; text: "Registros: 24"; color: root.muted; font-size: 12px; }
+    }
+    DisclosureControl {
+        cream: root.cream; muted: root.muted; line: root.line; caption-1: "PROPIEDADES"; typeface: "Cascadia Mono"; content-height: 24px;
+        Text { width: parent.width; height: 20px; text: "Origen: local"; color: root.muted; font-size: 12px; }
+    }
+}
                 }
             }
         }
