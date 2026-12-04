@@ -354,3 +354,443 @@ export component DynamicState inherits Rectangle {
     background: transparent;
     AngularMark { width: parent.width; height: parent.height; ink: root.ink; }
 }
+
+// Complete, portable catalogue components. All content and theme inputs belong to the caller.
+
+export component SectionHeading inherits Rectangle {
+    in property <color> ink;
+    in property <color> cream;
+    in property <color> accent-detail;
+    in property <string> caption-1;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+AsymmetricHeader { x: 0px; y: 8px; width: parent.width; height: 32px; ink: root.cream; }Text { x: 10px; y: 8px; width: parent.width - 65px; height: 32px; text: root.caption-1; color: root.ink; font-family: root.typeface; font-size: 15px; font-weight: 800; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }SignalSlashes { x: parent.width - 44px; y: 10px; width: 34px; height: 14px; ink: root.accent-detail; }
+}
+
+export component SectionDivider inherits Rectangle {
+    in property <color> cream;
+    in property <color> line;
+    in property <color> accent-detail;
+    background: transparent;
+    clip: true;
+SteppedDivider { x: 0px; y: 10px; width: parent.width; height: 23px; ink: root.cream; thickness: 2px; }Path { x: 0px; y: 10px; width: parent.width; height: 23px; viewbox-width: 100; viewbox-height: 100; fit: fill; commands: "M 0 85 L 100 85"; fill: transparent; stroke: root.line; stroke-width: 1px; }SignalSlashes { x: parent.width - 44px; y: 10px; width: 34px; height: 14px; ink: root.accent-detail; }
+}
+
+export component PanelOutline inherits Rectangle {
+    in property <color> cream;
+    in property <color> oxide;
+    background: transparent;
+    clip: true;
+ClippedPanel { x: 0px; y: 3px; width: parent.width; height: min(64px,parent.height - 5px); line: root.cream; flag: root.oxide; }
+}
+
+export component FieldGroup inherits Rectangle {
+    in property <color> cream;
+    in property <color> muted;
+    in property <color> acid;
+    in property <string> caption-1;
+    in property <string> caption-2;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+FieldBracket { x: 0px; y: 4px; width: 16px; height: 42px; ink: root.acid; thickness: 2px; }
+Text { x: 24px; y: 2px; width: parent.width - 24px; height: 20px; text: root.caption-1; color: root.cream; font-family: root.typeface; font-size: 13px; vertical-alignment: center; overflow: elide; }
+Text { x: 24px; y: 24px; width: parent.width - 24px; height: 20px; text: root.caption-2; color: root.muted; font-family: root.typeface; font-size: 13px; vertical-alignment: center; overflow: elide; }
+}
+
+export component MetadataLabel inherits Rectangle {
+    in property <color> cream;
+    in property <color> line;
+    in property <color> rail;
+    in property <color> acid;
+    in property <color> accent-detail;
+    in property <string> caption-1;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+MetadataTab { x: 0px; y: 8px; width: parent.width; height: 37px; ink: root.rail; line: root.line; accent: root.acid; }Text { x: 12px; y: 8px; width: parent.width - 56px; height: 37px; text: root.caption-1; color: root.cream; font-family: root.typeface; font-size: 13px; font-weight: 700; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }SignalSlashes { x: parent.width - 44px; y: 10px; width: 34px; height: 14px; ink: root.accent-detail; }
+}
+
+export component SectionFolio inherits Rectangle {
+    in property <color> ink;
+    in property <color> cream;
+    in property <string> caption-1;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+RailFolio { x: 0px; y: 0px; width: 24px; height: min(64px,parent.height); ink: root.cream; line: root.ink; }Text { x: 36px; y: 0px; width: parent.width - 36px; height: 38px; text: root.caption-1; color: root.cream; font-family: root.typeface; font-size: 22px; font-weight: 800; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+}
+
+export component RegistrationMark inherits Rectangle {
+    in property <color> cream;
+    in property <color> muted;
+    in property <string> caption-1;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+Registration { x: 0px; y: 4px; width: 80px; height: 42px;  ink: transparent; outline: root.cream; thickness: 2px; }Path { x: 34px; y: 17px; width: 12px; height: 14px; viewbox-width: 100; viewbox-height: 100; fit: fill; commands: "M 0 50 L 100 50 M 50 0 L 50 100"; fill: transparent; stroke: root.muted; stroke-width: 1px; }Text { x: 92px; y: 4px; width: parent.width - 92px; height: 36px; text: root.caption-1; color: root.muted; font-family: root.typeface; font-size: 12px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+}
+
+export component FocusOutline inherits Rectangle {
+    in property <bool> focused;
+    in property <color> cream;
+    in property <color> line;
+    in property <color> acid;
+    in property <string> caption-1;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+Registration { x: 0px; y: 5px; width: parent.width; height: 38px;  ink: transparent; outline: root.focused ? root.acid : root.line; thickness: 2.5px; }Text { x: 10px; y: 5px; width: parent.width - 20px; height: 38px; text: root.caption-1; color: root.cream; font-family: root.typeface; font-size: 13px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+}
+
+export component SelectedRecord inherits Rectangle {
+    in property <bool> focused;
+    in property <color> ink;
+    in property <color> cream;
+    in property <color> acid;
+    in property <string> caption-1;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+ActiveRecord { x: 0px; y: 7px; width: parent.width; height: 31px; ink: root.focused ? root.acid : root.cream; }Text { x: 9px; y: 7px; width: parent.width - 18px; height: 31px; text: root.caption-1; color: root.ink; font-family: root.typeface; font-size: 13px; font-weight: 700; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+}
+
+export component ChoiceControl inherits Rectangle {
+    in property <bool> engaged;
+    in property <color> ink;
+    in property <color> cream;
+    in property <color> line;
+    in property <color> rail;
+    in property <color> acid;
+    in property <string> caption-1;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+OptionSelector { x: 0px; y: 6px; width: min(145px, parent.width * 0.68); height: 30px; ink: root.engaged ? root.acid : root.rail; line: root.line; }Text { x: 8px; y: 6px; width: min(137px, parent.width * 0.65); height: 30px; text: root.caption-1; color: root.engaged ? root.ink : root.cream; font-family: root.typeface; font-size: 13px; font-weight: 700; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+}
+
+export component ActionPair inherits Rectangle {
+    in property <bool> engaged;
+    in property <color> ink;
+    in property <color> cream;
+    in property <color> line;
+    in property <color> acid;
+    in property <color> moss;
+    in property <color> on-success;
+    in property <string> caption-1;
+    in property <string> caption-2;
+    background: transparent;
+    clip: true;
+ActionFace { x: 0px; y: 6px; width: parent.width * 0.48; height: 30px; label: root.caption-1; ink: root.engaged ? root.moss : root.acid; line: transparent; text-ink: root.engaged ? root.on-success : root.ink; }
+ActionFace { x: parent.width * 0.51; y: 6px; width: parent.width * 0.49; height: 30px; label: root.caption-2; ink: transparent; line: root.line; text-ink: root.cream; }
+}
+
+export component DisclosureControl inherits Rectangle {
+    in property <bool> engaged;
+    in property <color> cream;
+    in property <color> muted;
+    in property <color> line;
+    in property <string> caption-1;
+    in property <string> caption-2;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+Text { x: 0px; y: 0px; width: parent.width; height: 24px; text: root.caption-1; color: root.cream; font-family: root.typeface; font-size: 14px; font-weight: 700; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }ExpansionRule { x: 0px; y: 25px; width: parent.width; height: 1px; ink: root.line; }Text { x: 10px; y: 28px; width: parent.width - 10px; height: 22px; text: root.caption-2; color: root.muted; font-family: root.typeface; font-size: 12px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+}
+
+export component ModuleLoadingIndicator inherits Rectangle {
+    in property <int> phase;
+    in property <color> cream;
+    in property <color> muted;
+    in property <color> line;
+    in property <color> rail;
+    in property <color> acid;
+    in property <string> caption-1;
+    in property <string> caption-2;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+Rectangle { x: 0px; y: 0px; width: min(82px, parent.height); height: self.width; background: transparent;
+RadialTwenty { width: parent.width; height: parent.height; value: 0; phase: root.phase; ink: root.acid; track: root.rail; line: root.line; }
+Text { x: 8px; y: 8px; width: parent.width - 16px; height: parent.height - 16px; text: root.caption-1; color: root.cream; font-family: root.typeface; font-size: 14px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+}
+Text { x: 94px; y: 0px; width: parent.width - 94px; height: 25px; text: root.caption-2; color: root.muted; font-family: root.typeface; font-size: 12px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+}
+
+export component SegmentedRingIndicator inherits Rectangle {
+    in property <int> phase;
+    in property <color> cream;
+    in property <color> muted;
+    in property <color> line;
+    in property <color> rail;
+    in property <color> acid;
+    in property <string> caption-1;
+    in property <string> caption-2;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+Rectangle { x: 0px; y: 0px; width: min(82px, parent.height); height: self.width; background: transparent;
+RingEight { width: parent.width; height: parent.height; value: 0; phase: mod(root.phase, 8); ink: root.acid; track: root.rail; line: root.line; }
+Text { x: 8px; y: 8px; width: parent.width - 16px; height: parent.height - 16px; text: root.caption-1; color: root.cream; font-family: root.typeface; font-size: 14px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+}
+Text { x: 94px; y: 0px; width: parent.width - 94px; height: 25px; text: root.caption-2; color: root.muted; font-family: root.typeface; font-size: 12px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+}
+
+export component LinearReadout inherits Rectangle {
+    in property <int> value;
+    in property <color> cream;
+    in property <color> muted;
+    in property <color> rail;
+    in property <color> acid;
+    in property <string> caption-1;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+LinearScale { x: 0px; y: 14px; width: parent.width - 38px; height: 22px; ratio: root.value / 100.0; ink: root.acid; track: root.rail; line: root.muted; }Text { x: parent.width - 38px; y: 5px; width: 38px; height: 34px; text: root.caption-1; color: root.cream; font-family: root.typeface; font-size: 12px; font-weight: 700; horizontal-alignment: right; vertical-alignment: center; overflow: elide; }
+}
+
+export component ThresholdReadout inherits Rectangle {
+    in property <int> value;
+    in property <color> rail;
+    in property <color> oxide;
+    in property <color> amber;
+    in property <color> mint;
+    in property <string> caption-1;
+    in property <string> typeface: "monospace";
+    in property <float> limit-ratio;
+    background: transparent;
+    clip: true;
+                ThresholdScale { x: 0px; y: 8px; width: parent.width; height: 27px; ratio: root.value / 100.0; threshold: root.limit-ratio; ink: root.value >= root.limit-ratio * 100 ? root.oxide : root.mint; track: root.rail; limit: root.amber; }Text { x: parent.width * root.limit-ratio - 27px; y: 0px; width: 44px; height: 14px; text: root.caption-1; color: root.amber; font-family: root.typeface; font-size: 10px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+}
+
+export component ProportionReadout inherits Rectangle {
+    in property <int> value;
+    in property <color> ink;
+    in property <color> cream;
+    in property <color> rail;
+    in property <color> acid;
+    in property <string> caption-1;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+ProportionalReadout { x: 0px; y: 4px; width: parent.width; height: 37px; ratio: root.value / 100.0; ink: root.cream; track: root.rail; }Text { x: 8px; y: 4px; width: parent.width * 0.6; height: 37px; text: root.caption-1; color: root.value >= 40 ? root.ink : root.acid; font-family: root.typeface; font-size: 20px; font-weight: 800; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+}
+
+export component ActivityReadout inherits Rectangle {
+    in property <int> value;
+    in property <color> rail;
+    in property <color> mint;
+    background: transparent;
+    clip: true;
+ActivityScale { x: 0px; y: 9px; width: parent.width; height: 26px; ratio: root.value / 100.0; ink: root.mint; track: root.rail; }
+}
+
+export component TransferReadout inherits Rectangle {
+    in property <int> value;
+    in property <color> cream;
+    in property <color> line;
+    in property <color> rail;
+    in property <color> acid;
+    in property <string> caption-1;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+AngularTransfer { x: 0px; y: 12px; width: parent.width - 42px; height: 18px; ratio: root.value / 100.0; ink: root.acid; track: root.rail; line: root.line; }
+Text { x: parent.width - 42px; y: 2px; width: 42px; height: 38px; text: root.caption-1; color: root.cream; font-family: root.typeface; font-size: 13px; font-weight: 700; horizontal-alignment: right; vertical-alignment: center; overflow: elide; }
+}
+
+export component SegmentedTransferReadout inherits Rectangle {
+    in property <int> value;
+    in property <color> cream;
+    in property <color> rail;
+    in property <color> mint;
+    in property <string> caption-1;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+SegmentedProgress { x: 0px; y: 9px; width: parent.width - 40px; height: 24px; ratio: root.value / 100.0; ink: root.mint; track: root.rail; }Text { x: parent.width - 40px; y: 5px; width: 40px; height: 32px; text: root.caption-1; color: root.cream; font-family: root.typeface; font-size: 12px; font-weight: 700; horizontal-alignment: right; vertical-alignment: center; overflow: elide; }
+}
+
+export component WaitingIndicator inherits Rectangle {
+    in property <bool> engaged;
+    in property <int> phase;
+    in property <color> line;
+    in property <color> rail;
+    in property <color> acid;
+    in property <color> moss;
+    background: transparent;
+    clip: true;
+Rectangle { x: 0px; y: 10px; width: parent.width; height: 24px; background: root.rail; }IndeterminateWait { x: 0px; y: 10px; width: parent.width; height: 24px; phase: root.phase; ink: root.engaged ? root.moss : root.acid; track: root.rail; line: root.line; }
+}
+
+export component ContinuityStrip inherits Rectangle {
+    in property <int> phase;
+    in property <color> oxide;
+    in property <color> acid;
+    in property <color> mint;
+    in property <[bool]> losses;
+    background: transparent;
+    clip: true;
+for i in root.losses.length : ContinuityCell { x: parent.width * i/root.losses.length; y: 8px; width: max(1px,parent.width/root.losses.length - 2px); height: 32px; lost: root.losses[i]; ink: root.losses[i] ? root.oxide : root.phase == (i < 12 ? i : i - 12) ? root.acid : root.mint; }
+}
+
+export component RouteDiagram inherits Rectangle {
+    in property <color> graphite;
+    in property <color> acid;
+    in property <color> mint;
+    in property <int> branches;
+    background: transparent;
+    clip: true;
+RouteBranch { x: 3px; y: 3px; width: parent.width - 6px; height: 42px; count: root.branches; ink: root.acid; line: root.mint; }Rectangle { x: parent.width * 0.02; y: 20px; width: 8px; height: 8px; border-radius: 4px; background: root.graphite; border-width: 2px; border-color: root.acid; }Rectangle { x: parent.width * 0.2; y: 20px; width: 8px; height: 8px; border-radius: 4px; background: root.graphite; border-width: 2px; border-color: root.acid; }Rectangle { x: parent.width * 0.65; y: 20px; width: 8px; height: 8px; border-radius: 4px; background: root.graphite; border-width: 2px; border-color: root.acid; }
+}
+
+export component HatchedTransferReadout inherits Rectangle {
+    in property <int> value;
+    in property <color> line;
+    in property <color> rail;
+    in property <color> acid;
+    background: transparent;
+    clip: true;
+HatchedTransfer { x: 0px; y: 9px; width: parent.width; height: 27px; ratio: root.value / 100.0; ink: root.acid; track: root.rail; line: root.line; }
+}
+
+export component SuccessLabel inherits Rectangle {
+    in property <color> moss;
+    in property <color> on-success;
+    in property <string> caption-1;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+StateBadge { x: 0px; y: 5px; width: parent.width; height: 32px; ink: root.moss; outline: transparent; }Text { x: 9px; y: 5px; width: parent.width - 18px; height: 32px; text: root.caption-1; color: root.on-success; font-family: root.typeface; font-size: 13px; font-weight: 700; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+}
+
+export component WarningLabel inherits Rectangle {
+    in property <color> amber;
+    in property <string> caption-1;
+    in property <string> caption-2;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+WarningTriangle { x: 2px; y: 5px; width: 29px; height: 28px; ink: root.amber; }Text { x: 2px; y: 9px; width: 29px; height: 22px; text: root.caption-1; color: root.amber; font-family: root.typeface; font-size: 15px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }Text { x: 41px; y: 3px; width: parent.width - 41px; height: 34px; text: root.caption-2; color: root.amber; font-family: root.typeface; font-size: 15px; font-weight: 700; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+}
+
+export component FailureLabel inherits Rectangle {
+    in property <color> oxide;
+    in property <color> on-failure;
+    in property <string> caption-1;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+StateBadge { x: 0px; y: 5px; width: parent.width; height: 32px; ink: root.oxide; outline: transparent; }Text { x: 9px; y: 5px; width: parent.width - 18px; height: 32px; text: root.caption-1; color: root.on-failure; font-family: root.typeface; font-size: 14px; font-weight: 800; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+}
+
+export component EmptyLabel inherits Rectangle {
+    in property <color> muted;
+    in property <color> line;
+    in property <string> caption-1;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+StateBadge { x: 0px; y: 5px; width: parent.width; height: 32px; ink: transparent; outline: root.line; }Text { x: 9px; y: 5px; width: parent.width - 18px; height: 32px; text: root.caption-1; color: root.muted; font-family: root.typeface; font-size: 13px; font-weight: 700; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+}
+
+export component EvidenceLabel inherits Rectangle {
+    in property <color> cream;
+    in property <color> mint;
+    in property <string> caption-1;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+Registration { x: 0px; y: 9px; width: 27px; height: 25px;  ink: transparent; outline: root.mint; thickness: 2px; }Text { x: 39px; y: 5px; width: parent.width - 39px; height: 33px; text: root.caption-1; color: root.cream; font-family: root.typeface; font-size: 12px; font-weight: 700; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+}
+
+export component DynamicStatusLabel inherits Rectangle {
+    in property <int> value;
+    in property <color> oxide;
+    in property <color> moss;
+    in property <color> on-failure;
+    in property <color> on-success;
+    in property <string> caption-1;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+DynamicState { x: 0px; y: 5px; width: parent.width; height: 32px; ink: root.value >= 85 ? root.oxide : root.moss; }Text { x: 9px; y: 5px; width: parent.width - 18px; height: 32px; text: root.caption-1; color: root.value >= 85 ? root.on-failure : root.on-success; font-family: root.typeface; font-size: 13px; font-weight: 700; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+}
+
+export component CompactHeading inherits Rectangle {
+    in property <color> cream;
+    in property <color> oxide;
+    in property <string> caption-1;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+Text { x: 0px; y: 0px; width: parent.width; height: 32px; text: root.caption-1; color: root.cream; font-family: root.typeface; font-size: 23px; font-weight: 800; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }CompactRule { x: 0px; y: 34px; width: 36px; height: 3px; ink: root.oxide; }
+}
+
+export component NumericFolio inherits Rectangle {
+    in property <color> muted;
+    in property <color> line;
+    in property <color> acid;
+    in property <string> caption-1;
+    in property <string> caption-2;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+Text { x: 0px; y: 0px; width: 62px; height: 45px; text: root.caption-1; color: root.acid; font-family: root.typeface; font-size: 35px; font-weight: 800; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }DatumDivider { x: 65px; y: 4px; width: 1px; height: 37px; ink: root.line; }Text { x: 76px; y: 0px; width: parent.width - 76px; height: 40px; text: root.caption-2; color: root.muted; font-family: root.typeface; font-size: 12px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+}
+
+export component MetadataCaption inherits Rectangle {
+    in property <color> cream;
+    in property <color> muted;
+    in property <color> line;
+    in property <string> caption-1;
+    in property <string> caption-2;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+Text { x: 0px; y: 0px; width: parent.width; height: 18px; text: root.caption-1; color: root.cream; font-family: root.typeface; font-size: 12px; font-weight: 700; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }Rectangle { x: 0px; y: 19px; width: parent.width; height: 1px; background: root.line; }Text { x: 0px; y: 22px; width: parent.width; height: 19px; text: root.caption-2; color: root.muted; font-family: root.typeface; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+}
+
+export component PromptField inherits Rectangle {
+    in property <bool> blink;
+    in property <color> cream;
+    in property <color> line;
+    in property <color> rail;
+    in property <color> acid;
+    in property <string> caption-1;
+    in property <string> typeface: "monospace";
+    in property <length> caret-offset;
+    background: transparent;
+    clip: true;
+CutFrame { x: 0px; y: 5px; width: parent.width; height: 32px;  ink: root.rail; outline: root.line; thickness: 1px; }Text { x: 8px; y: 5px; width: parent.width - 16px; height: 32px; text: root.caption-1; color: root.cream; font-family: root.typeface; font-size: 13px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }InputCaret { x: min(root.caret-offset, parent.width - 4px); y: 12px; width: 2px; height: 17px; blink: root.blink; ink: root.acid; }
+}
+
+export component SuggestionList inherits Rectangle {
+    in property <bool> engaged;
+    in property <color> ink;
+    in property <color> cream;
+    in property <color> rail;
+    in property <string> caption-1;
+    in property <string> caption-2;
+    in property <string> caption-3;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+SuggestionRow { x: 0px; y: 0px; width: parent.width; height: 17px; selected: root.engaged ? 0 == 1 : 0 == 0; ink: root.rail; }Text { x: 5px; y: 0px; width: parent.width - 10px; height: 17px; text: root.caption-1; color: root.cream; font-family: root.typeface; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }SuggestionRow { x: 0px; y: 18px; width: parent.width; height: 17px; selected: root.engaged ? 1 == 1 : 1 == 0; ink: root.rail; }Text { x: 5px; y: 18px; width: parent.width - 10px; height: 17px; text: root.caption-2; color: root.engaged ? root.ink : root.cream; font-family: root.typeface; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }SuggestionRow { x: 0px; y: 36px; width: parent.width; height: 17px; selected: root.engaged ? 2 == 1 : 2 == 0; ink: root.rail; }Text { x: 5px; y: 36px; width: parent.width - 10px; height: 17px; text: root.caption-3; color: root.cream; font-family: root.typeface; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+}
+
+export component PairedReadout inherits Rectangle {
+    in property <color> cream;
+    in property <color> muted;
+    in property <color> line;
+    in property <color> mint;
+    in property <string> caption-1;
+    in property <string> caption-2;
+    in property <string> caption-3;
+    in property <string> caption-4;
+    in property <string> typeface: "monospace";
+    background: transparent;
+    clip: true;
+Text { x: 0px; y: 0px; width: parent.width * 0.35; height: 19px; text: root.caption-1; color: root.muted; font-family: root.typeface; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }Text { x: 0px; y: 19px; width: parent.width * 0.45; height: 28px; text: root.caption-2; color: root.cream; font-family: root.typeface; font-size: 19px; font-weight: 700; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }DatumDivider { x: parent.width * 0.49; y: 2px; width: 1px; height: 42px; ink: root.line; }Text { x: parent.width * 0.54; y: 0px; width: parent.width * 0.46; height: 19px; text: root.caption-3; color: root.muted; font-family: root.typeface; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }Text { x: parent.width * 0.54; y: 19px; width: parent.width * 0.46; height: 28px; text: root.caption-4; color: root.mint; font-family: root.typeface; font-size: 13px; font-weight: 700; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+}
