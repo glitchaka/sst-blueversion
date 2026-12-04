@@ -493,19 +493,26 @@ ActionFace { x: parent.width * 0.51; y: 6px; width: parent.width * 0.49; height:
 }
 
 export component DisclosureControl inherits Rectangle {
-    in-out property <bool> engaged;
+    in-out property <bool> engaged: false;
     callback changed(bool);
+    in property <string> caption-1;
     in property <color> cream;
     in property <color> muted;
     in property <color> line;
-    in property <string> caption-1;
-    in property <string> caption-2;
     in property <string> typeface: "monospace";
+    in property <length> content-height: 48px;
+    in property <length> header-height: 28px;
+    preferred-height: root.header-height + (root.engaged ? root.content-height : 0px);
+    min-height: self.preferred-height;
+    max-height: self.preferred-height;
     background: transparent;
     clip: true;
-    TouchArea { x: 0px; y: 0px; width: parent.width; height: 24px; clicked => { root.engaged = !root.engaged; root.changed(root.engaged); } }
-Text { x: 0px; y: 0px; width: parent.width; height: 24px; text: (root.engaged ? "−  " : "+  ") + root.caption-1; color: root.cream; font-family: root.typeface; font-size: 14px; font-weight: 700; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }ExpansionRule { x: 0px; y: 25px; width: parent.width; height: 1px; ink: root.line; }if root.engaged : Text { x: 10px; y: 28px; width: parent.width - 10px; height: 22px; text: root.caption-2; color: root.muted; font-family: root.typeface; font-size: 12px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+    Text { x: 0px; y: 0px; width: 16px; height: root.header-height; text: root.engaged ? "−" : "+"; color: root.muted; font-family: root.typeface; font-size: 14px; vertical-alignment: center; }
+    Text { x: 24px; y: 0px; width: max(0px,parent.width - 24px); height: root.header-height; text: root.caption-1; color: root.cream; font-family: root.typeface; font-size: 14px; font-weight: 700; vertical-alignment: center; overflow: elide; }
+    TouchArea { x: 0px; y: 0px; width: parent.width; height: root.header-height; clicked => { root.engaged = !root.engaged; root.changed(root.engaged); } }
+    Rectangle { x: 24px; y: root.header-height; width: max(0px,parent.width - 24px); height: root.engaged ? root.content-height : 0px; visible: root.engaged; clip: true; background: transparent; @children }
 }
+
 
 export component ModuleLoadingIndicator inherits Rectangle {
     in property <int> phase: -1;
