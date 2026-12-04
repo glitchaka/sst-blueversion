@@ -1,12 +1,33 @@
 SST Windows release CI report
-Source commit: 8632fa481e07393ea20d55649ed4f677a1865b7e
-Run: https://github.com/glitchaka/sst-blueversion/actions/runs/47178857767
-Recorded UTC: 2026-12-03 19:05:18Z
-Compile: success
-Rust tests: success
-Software GUI startup: success
-Packaging: success
+Source commit: 774d1ba576bc55310242560b7268f282a28b5e1e
+Run: https://github.com/glitchaka/sst-blueversion/actions/runs/47328191498
+Recorded UTC: 2026-12-04 11:48:35Z
+Compile: failure
+Rust tests: skipped
+Software GUI startup: skipped
+Packaging: skipped
 Compiler log tail:
     Updating crates.io index
-   Compiling sst v0.1.15-blue.6 (D:\a\sst-blueversion\sst-blueversion)
-    Finished `release` profile [optimized] target(s) in 6m 14s
+   Compiling sst v0.1.15-blue.7 (D:\a\sst-blueversion\sst-blueversion)
+error: unused variable: `start`
+   --> src\presentation\native_layout.rs:159:22
+    |
+159 |         if let Some((start,last)) = title {
+    |                      ^^^^^ help: if this is intentional, prefix it with an underscore: `_start`
+    |
+note: the lint level is defined here
+   --> src\main.rs:2:9
+    |
+  2 | #![deny(warnings)]
+    |         ^^^^^^^^
+    = note: `#[deny(unused_variables)]` implied by `#[deny(warnings)]`
+
+error: function `selected_surface` is never used
+  --> src\presentation\formatter.rs:73:8
+   |
+73 | pub fn selected_surface() -> String {
+   |        ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[deny(dead_code)]` implied by `#[deny(warnings)]`
+
+error: could not compile `sst` (bin "sst") due to 2 previous errors
