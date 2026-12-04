@@ -70,10 +70,6 @@ pub const SELECTED_RGB: (u8, u8, u8) = (21, 62, 58);
 pub const SURFACE: &str = "\x1b[48;2;29;32;33m";
 pub const SURFACE_ALT: &str = "\x1b[48;2;40;40;40m";
 pub const SURFACE_HEAD: &str = "\x1b[48;2;60;56;54m";
-pub fn selected_surface() -> String {
-    let (r,g,b) = SELECTED_RGB;
-    format!("\x1b[48;2;{r};{g};{b}m")
-}
 
 /// One cycle per 1.6 seconds. A focused caret always remains visible.
 pub fn caret_color(step: u8) -> (u8,u8,u8) {
