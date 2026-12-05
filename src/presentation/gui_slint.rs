@@ -616,60 +616,48 @@ slint::slint! {
             }
         }
 
-        // This control occupies five rows reserved by the editable session, never output rows.
+        // A single suggestion surface, with independent header, rows and actions.
         if root.completion-visible && !root.keygen-visible && root.demo-page == 0 : Rectangle {
             x: root.completion-x * 1px; y: root.completion-y * 1px;
             width: root.completion-width * 1px; height: root.completion-row-height * 5px;
-            background: transparent; clip: true;
+            background: OutputTheme.track; clip: true;
             property <length> line-height: root.completion-row-height * 1px;
-            // CutFrame removes 8% of the width at the top-right and bottom-left.
-            // Keep controls inside the polygon, not merely its rectangular bounds.
-            property <length> corner-inset: 8px;
-            property <length> row-inset: 4px;
-            property <length> detail-width: min(95px, max(48px, (self.width - self.corner-inset) * 0.30));
-            property <length> footer-width: max(0px, self.width - 2 * self.corner-inset);
-            property <length> accept-width: min(150px, max(0px, (self.footer-width - 6px) * 0.53));
-            property <length> cancel-width: min(130px, max(0px, self.footer-width - self.accept-width - 6px));
-            Rectangle { width: parent.width; height: parent.height; background: OutputTheme.track; }
             Text {
-                x: 8px; y: 1px; width: max(0px, parent.width - parent.corner-inset - parent.detail-width - 28px); height: max(1px, parent.line-height - 2px);
-                text: "SUGERENCIAS / " + (root.completion-selected + 1) + " de " + root.completion-count;
-                color: OutputTheme.text; font-family: "Cascadia Mono"; font-size: min(13px,parent.line-height * 0.72); font-weight: 700;
+                x: 8px; y: 0px; width: max(0px,parent.width - 110px); height: parent.line-height;
+                text: "Sugerencias  " + (root.completion-selected + 1) + "/" + root.completion-count;
+                color: OutputTheme.muted; font-family: "Cascadia Mono"; font-size: min(12px,parent.line-height * 0.72);
                 vertical-alignment: center; overflow: elide;
             }
             Rectangle {
-                x: parent.width - parent.corner-inset - parent.detail-width; y: 1px; width: parent.detail-width; height: max(1px, parent.line-height - 2px); background: transparent;
-                Text { x: 2px; y: 0px; width: max(0px, parent.width - 4px); height: parent.height; text: root.completion-expanded ? "− DETALLE" : "+ DETALLE"; color: OutputTheme.accent; font-size: min(11px, parent.height * 0.70, parent.width / 5.8); horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+                x: max(0px,parent.width - 102px); width: min(102px,parent.width); height: parent.line-height; background: transparent;
+                Text { x: 4px; width: max(0px,parent.width - 8px); height: parent.height; text: root.completion-expanded ? "− Detalle" : "+ Detalle"; color: OutputTheme.accent; font-family: "Cascadia Mono"; font-size: min(12px,parent.height * 0.72); horizontal-alignment: right; vertical-alignment: center; overflow: elide; }
                 TouchArea { clicked => { root.completion-action(-3); terminal-focus.focus(); } }
             }
             for item[i] in root.completion-items : Rectangle {
-                x: parent.row-inset; y: (i+1) * parent.line-height; width: max(0px, parent.width - 2 * parent.row-inset); height: parent.line-height;
+                x: 4px; y: (i+1) * parent.line-height; width: max(0px,parent.width - 8px); height: parent.line-height;
                 background: transparent;
-                SuggestionRow { selected: root.completion-selected == root.completion-first + i; width: parent.width; height: parent.height; ink: OutputTheme.track; }
+                SuggestionRow { selected: root.completion-selected == root.completion-first + i; width: parent.width; height: parent.height; ink: OutputTheme.accent; }
                 Text {
-                    x: 8px; y: 0px; width: max(0px,parent.width - 16px - (item.swatches.length > 0 ? min(parent.width * 0.48, 148px) : 0px)); height: parent.height;
-                    text: item.label; color: root.completion-selected == root.completion-first + i ? OutputTheme.accent : OutputTheme.text; font-family: "Cascadia Mono";
-                    font-size: min(13px,parent.height * 0.72); vertical-alignment: center; overflow: elide;
+                    x: 8px; width: max(0px,parent.width - 16px - (item.swatches.length > 0 ? min(parent.width * 0.48,148px) : 0px)); height: parent.height;
+                    text: item.label; color: root.completion-selected == root.completion-first + i ? OutputTheme.track : OutputTheme.text;
+                    font-family: "Cascadia Mono"; font-size: min(13px,parent.height * 0.72); vertical-alignment: center; overflow: elide;
                 }
                 if item.swatches.length > 0 : HorizontalLayout {
-                    width: min(parent.width * 0.48, 148px); x: parent.width - self.width - 12px;
-                    y: 3px; height: max(1px,parent.height - 6px); spacing: 2px;
-                    for swatch in item.swatches : Rectangle {
-                        background: swatch; border-width: 1px; border-color: OutputTheme.text;
-                    }
+                    width: min(parent.width * 0.48,148px); x: parent.width - self.width - 12px; y: 3px; height: max(1px,parent.height - 6px); spacing: 2px;
+                    for swatch in item.swatches : Rectangle { background: swatch; }
                 }
                 TouchArea { clicked => { root.completion-action(root.completion-first + i); terminal-focus.focus(); } }
             }
             Rectangle {
-                x: parent.corner-inset; y: parent.line-height * 4 + 2px; width: parent.accept-width; height: max(1px, parent.line-height - 5px);
+                x: 8px; y: parent.line-height * 4; width: min(140px,parent.width * 0.5 - 8px); height: parent.line-height;
                 background: transparent;
-                Text { width: parent.width; height: parent.height; text: "Enter  Aceptar"; color: OutputTheme.accent; font-size: min(11px,parent.height * 0.76); vertical-alignment: center; }
+                Text { width: parent.width; height: parent.height; text: "Enter  Aceptar"; color: OutputTheme.accent; font-family: "Cascadia Mono"; font-size: min(12px,parent.height * 0.72); vertical-alignment: center; overflow: elide; }
                 TouchArea { clicked => { root.completion-action(-2); terminal-focus.focus(); } }
             }
             Rectangle {
-                x: parent.corner-inset + parent.accept-width + 6px; y: parent.line-height * 4 + 2px; width: parent.cancel-width; height: max(1px, parent.line-height - 5px);
+                x: parent.width * 0.5; y: parent.line-height * 4; width: max(0px,parent.width * 0.5 - 8px); height: parent.line-height;
                 background: transparent;
-                Text { width: parent.width; height: parent.height; text: "Esc  Cancelar"; color: OutputTheme.muted; font-size: min(11px,parent.height * 0.76); vertical-alignment: center; }
+                Text { width: parent.width; height: parent.height; text: "Esc  Cancelar"; color: OutputTheme.muted; font-family: "Cascadia Mono"; font-size: min(12px,parent.height * 0.72); vertical-alignment: center; overflow: elide; }
                 TouchArea { clicked => { root.completion-action(-1); terminal-focus.focus(); } }
             }
         }
