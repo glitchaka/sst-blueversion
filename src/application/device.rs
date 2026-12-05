@@ -1,10 +1,12 @@
 use std::{
     collections::HashSet,
     net::Ipv4Addr,
+    path::{Path, PathBuf},
     sync::Arc,
 };
 
-use anyhow::Result;
+use anyhow::{Context, Result};
+use super::device_inventory as inventory;
 
 use crate::{
     application::network::identity::identify_mac,
@@ -38,10 +40,12 @@ impl DeviceService {
     pub fn execute(&self, args: &[String]) -> Result<CommandOutput> {
         if args.first().is_some_and(|a| matches!(a.as_str(), "help" | "--help" | "-h")) {
             return Ok(CommandOutput::ok(
-                "device — inventario local por MAC\n\
+                "device — inventario de equipos y registro de red\n\
                  uso:\n\
+                   device import ARCHIVO.csv\n\
                    device list [--json|--csv]\n\
-                   device show MAC|NOMBRE\n\
+                   device network [--json|--csv]\n\
+                   device show ID|NOMBRE|SERIE|UUID|MAC\n\
                    device add MAC|IP NOMBRE [--note TEXTO]\n\
                    device remove MAC\n\
                    device unknown [--json|--csv]\n\
@@ -51,7 +55,17 @@ impl DeviceService {
         }
 
         match args.first().map(String::as_str).unwrap_or("list") {
-            "list" => self.list(args.get(1..).unwrap_or_default()),
+            "list" => {
+                let records=inventory::load(&self.inventory_path())?;
+                if records.is_empty() { self.list(args.get(1..).unwrap_or_default()) }
+                else { inventory::list(&records,args.get(1..).unwrap_or_default()) }
+            },
+            "network" => self.list(args.get(1..).unwrap_or_default()),
+            "inventory" => {
+                let records=inventory::load(&self.inventory_path())?;
+                inventory::list(&records,args.get(1..).unwrap_or_default())
+            },
+            "inventory-path" => Ok(CommandOutput::ok(format!("{}\n",self.inventory_path().display()))),
             "show" => self.show(args.get(1..).unwrap_or_default()),
             "add" => self.add(args.get(1..).unwrap_or_default()),
             "remove" => self.remove(args.get(1..).unwrap_or_default()),
@@ -62,6 +76,49 @@ impl DeviceService {
                 2,
             )),
         }
+    }
+
+    fn inventory_path(&self) -> PathBuf {
+        self.repository.path().with_file_name("equipment-inventory.json")
+    }
+
+    pub fn import_from(&self, args: &[String], cwd: &Path) -> Result<CommandOutput> {
+        let [file] = args else {
+            return Ok(CommandOutput::error("Uso: device import ARCHIVO.csv", 2));
+        };
+        let path = cwd.join(file);
+        let incoming = inventory::import(&path)?;
+        let incoming_count = incoming.len();
+        let target = self.inventory_path();
+        let mut records = inventory::load(&target)?;
+        let mut inserted=0usize;
+        let mut updated=0usize;
+        let mut registered=0usize;
+        let mut conflicts=0usize;
+        let mut network=self.repository.all()?;
+        for row in incoming {
+            let id=inventory::get(&row,"EquipoId").trim();
+            let name=inventory::get(&row,"NombreEquipo").trim();
+            let name=if name.is_empty(){id}else{name};
+            for mac in inventory::macs(&row) {
+                if let Some(existing)=network.iter().find(|d| d.mac.eq_ignore_ascii_case(&mac)) {
+                    if !existing.name.eq_ignore_ascii_case(name){conflicts+=1;}
+                } else {
+                    network.push(Device { mac, name:name.to_owned(), notes:None });
+                    registered+=1;
+                }
+            }
+            if let Some(existing)=records.iter_mut().find(|r| inventory::get(r,"EquipoId").trim().eq_ignore_ascii_case(id)){
+                existing.extend(row);
+                updated+=1;
+            } else { records.push(row); inserted+=1; }
+        }
+        records.sort_by_key(|r| inventory::get(r,"EquipoId").to_ascii_lowercase());
+        inventory::save(&target,&records)?;
+        if registered>0 {
+            self.repository.replace_all(&network).context("Inventario guardado; no se pudo sincronizar el registro MAC")?;
+        }
+        Ok(CommandOutput::ok(format!("IMPORTACIÓN DE EQUIPOS\nProcesados: {incoming_count}  ·  Nuevos: {inserted}  ·  Actualizados: {updated}\nTotal: {}  ·  MAC nuevas: {registered}  ·  Conflictos MAC: {conflicts}\n", records.len())))
     }
 
     fn list(&self, args: &[String]) -> Result<CommandOutput> {
@@ -127,6 +184,8 @@ impl DeviceService {
             return Ok(CommandOutput::error("device show: uso: device show MAC|NOMBRE", 2));
         };
 
+        let records=inventory::load(&self.inventory_path())?;
+        if let Some(found)=inventory::show(&records,query,args)? { return Ok(found); }
         let devices = self.repository.all()?;
         let normalized = normalize_mac(query).ok();
         let found = devices.iter().find(|device| {
