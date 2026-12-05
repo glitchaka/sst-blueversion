@@ -1,60 +1,41 @@
-SST — Inventario de dispositivos: device
+SST — Inventario de equipos y registro de red: device
 
-Acción por defecto:
-  device                   equivale a device list
+IMPORTACIÓN CSV
+  device import ARCHIVO.csv
+  device import EQUIPOS1.csv EQUIPOS2.csv
+  device import *.csv
 
-Ayuda:
-  device help
-  device --help
-  device -h
+Conserva los 31 campos del inventario de equipos de Windows y cualquier columna adicional.
+Admite separadores coma, punto y coma o tabulador; UTF-8 y UTF-16 con BOM.
+EquipoId identifica el equipo. Si ya existe, se actualiza; no se duplica por sus MAC.
+Se validan todos los archivos antes de guardar. Los archivos posteriores actualizan
+las coincidencias anteriores. Se rechazan las cabeceras incompletas y los ID
+duplicados dentro de un mismo archivo.
+Las MAC válidas nuevas se registran para descubrimiento, WOL y switch locate.
+No se sobrescriben asociaciones MAC existentes de otro nombre; se cuentan conflictos.
+El CSV original no se modifica.
 
-Listado:
+CONSULTA
   device list
-  device list --json
-  device list --csv
+  device inventory
+  device inventory --csv
+  device inventory --json
+  device show ID|NOMBRE|SERIE|UUID|MAC
+  device show ID --json
+  device inventory-path
 
-Detalle:
-  device show MAC
-  device show NOMBRE
+device list muestra el inventario de equipos si se han importado registros;
+en caso contrario muestra el registro de red. device inventory siempre muestra
+los equipos importados. device network lista el registro de MAC y notas.
 
-Alta/actualización:
-  device add MAC NOMBRE
-  device add IP NOMBRE
-  device add MAC|IP NOMBRE --note TEXTO
-
-NOMBRE puede contener varias palabras. --note consume el texto restante como nota. Si la MAC ya existe, SST actualiza nombre y nota cuando se entrega una nueva nota.
-
-Cuando el objetivo es IPv4, SST intenta resolver la MAC por vecino/ARP. Si no puede, recomienda ejecutar net scan o comprobar que el equipo esté en el mismo segmento.
-
-Baja:
+REGISTRO DE RED
+  device network [--csv|--json]
+  device add MAC|IP NOMBRE [--note TEXTO]
   device remove MAC
-
-Desconocidos observados:
-  device unknown
-  device unknown --json
-  device unknown --csv
-
-Ruta de persistencia:
+  device unknown [--json|--csv]
   device path
 
-MAC:
-  acepta formato con ':' o '-'; SST normaliza a AA:BB:CC:DD:EE:FF.
-  MAC local/private se marca porque puede ser aleatoria y no identificar el hardware físico estable.
+device add por IP resuelve la MAC mediante ARP. device remove afecta solo al
+registro de red; no borra los datos del equipo importado.
 
-Campos útiles:
-  mac
-  name
-  notes
-  mac_scope
-  vendor
-  ieee_registry
-  last_ip
-  last_hostname
-  last_seen
-  discovery
-
-Relación con otros comandos:
-  net scan
-  net identify
-  switch locate NOMBRE
-  wol NOMBRE
+Relación con otros comandos: net scan, net identify, switch locate NOMBRE, wol NOMBRE.
