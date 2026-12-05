@@ -1787,34 +1787,9 @@ impl TerminalModel {
 // bright blue ANSI values; neutralize those at the terminal rendering boundary.
 // Semantic red/amber/green and the muted blue used for explicitly optimal
 // states remain distinguishable.
-fn gruvbox_terminal_color(color: Rgb) -> Rgb {
-    // Brand colors from assets/sst-icon.png are reserved for the SST logo.
-    // Do not reinterpret them as blue UI chrome: the rest of the terminal
-    // continues to follow the Gruvbox palette.
-    if matches!(
-        color,
-        Rgb(35, 52, 106) | Rgb(54, 76, 119)
-            | Rgb(109, 143, 171) | Rgb(186, 189, 198)
-            | Rgb(6, 48, 185) | Rgb(17, 30, 70) | Rgb(251, 242, 54)
-    ) {
-        return color;
-    }
-    use crate::presentation::formatter::{Role, DEFAULT_FOREGROUND, DETAIL_RGB, LABEL_RGB};
-    let themed = |(r,g,b)| Rgb(r,g,b);
-    let Rgb(r,g,b) = color;
-    if Role::from_rgb((r,g,b)).is_some() { return color; }
-    match (r,g,b) {
-        (240,242,244) => themed(Role::Title.style().rgb),
-        (218,223,228) => themed(Role::Command.style().rgb),
-        (223,227,232) => themed(DEFAULT_FOREGROUND),
-        (185,191,199) | (213,196,161) => themed(DETAIL_RGB),
-        (163,172,182) | (189,174,147) | (168,153,132) => themed(LABEL_RGB),
-        _ if b >= 120 && b.saturating_add(5) >= g && b <= g.saturating_add(48)
-                && g > r.saturating_add(18) => themed(LABEL_RGB),
-        _ if b > 135 && b > r.saturating_add(28) && b > g.saturating_add(12) => themed(DETAIL_RGB),
-        _ => color,
-    }
-}
+// TrueColor belongs to the emitting program. Only explicit semantic roles
+// are remapped by font_palette_color; never infer roles from RGB hue.
+fn gruvbox_terminal_color(color: Rgb) -> Rgb { color }
 
 // Recolor semantic foregrounds at the last rendering boundary, including
 // existing scrollback. Keep the original semantic RGB for role recognition.
@@ -1905,7 +1880,7 @@ fn demo_colors(palette:&str)->DemoColors {
     let role=|r:Role| {let (r,g,b)=r.style().rgb; font_palette_color(Rgb(r,g,b),palette)};
     // Keep an opaque, neutral preview canvas; palette changes affect its marks,
     // text, and derived rails, never the user's background or logo.
-    let graphite=mix_rgb(Rgb(17,15,24),role(Role::Title),9);
+    let graphite=mix_rgb(Rgb(22,22,22),role(Role::Label),4);
     let cream=role(Role::Detail);
     let muted=role(Role::Label);
     let acid=role(Role::Title);
@@ -1923,7 +1898,7 @@ fn kit_surface(rgb:(u8,u8,u8),p:DemoColors)->Option<Rgb>{
     use crate::presentation::formatter::{METER_OK_RGB,METER_WARN_RGB,METER_BAD_RGB,SELECTED_RGB,EXPANSION_RGB,GROUP_FIELDS_RGB};
     Some(match rgb {
         (56,54,46)=>p.rail, // table head
-        (36,39,38)|(40,40,40)=>mix_rgb(p.graphite,p.accent_detail,10), // chromatic alternate row
+        (36,39,38)|(40,40,40)=>mix_rgb(p.graphite,p.cream,5), // subtle neutral alternate row
         crate::presentation::formatter::METADATA_TAB_RGB=>p.rail,
         crate::presentation::formatter::EVIDENCE_REF_RGB=>p.graphite,
         SELECTED_RGB=>p.acid,
@@ -1932,7 +1907,7 @@ fn kit_surface(rgb:(u8,u8,u8),p:DemoColors)->Option<Rgb>{
         METER_OK_RGB=>p.mint,
         METER_WARN_RGB=>p.amber,
         METER_BAD_RGB=>p.oxide,
-        (29,32,33)=>mix_rgb(p.graphite,p.accent_detail,5), // chromatic monitor surface
+        (29,32,33)=>p.graphite, // normal monitor surface
         (60,56,54)=>p.rail, // explicit monitor heading
         (60,56,55)=>p.rail, // meter track
         _=>return None,
