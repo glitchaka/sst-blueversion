@@ -42,9 +42,10 @@ impl DeviceService {
             return Ok(CommandOutput::ok(
                 "device — inventario de equipos y registro de red\n\
                  uso:\n\
-                   device import ARCHIVO.csv\n\
+                   device import ARCHIVO.csv [ARCHIVO.csv ...]\n\
                    device list [--json|--csv]\n\
                    device network [--json|--csv]\n\
+                   device inventory-path\n\
                    device show ID|NOMBRE|SERIE|UUID|MAC\n\
                    device add MAC|IP NOMBRE [--note TEXTO]\n\
                    device remove MAC\n\
@@ -83,11 +84,15 @@ impl DeviceService {
     }
 
     pub fn import_from(&self, args: &[String], cwd: &Path) -> Result<CommandOutput> {
-        let [file] = args else {
-            return Ok(CommandOutput::error("Uso: device import ARCHIVO.csv", 2));
-        };
-        let path = cwd.join(file);
-        let incoming = inventory::import(&path)?;
+        if args.is_empty() {
+            return Ok(CommandOutput::error("Uso: device import ARCHIVO.csv [ARCHIVO.csv ...]", 2));
+        }
+        // Parse every file before changing either store. Later files update
+        // the same EquipoId in the order supplied by the operator.
+        let mut incoming = Vec::new();
+        for file in args {
+            incoming.extend(inventory::import(&cwd.join(file)).with_context(|| format!("Importación: {file}"))?);
+        }
         let incoming_count = incoming.len();
         let target = self.inventory_path();
         let mut records = inventory::load(&target)?;
