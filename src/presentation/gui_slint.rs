@@ -1075,8 +1075,7 @@ impl BackgroundCarousel {
 }
 
 fn background_image_opacity(appearance: &TerminalAppearance, focused: bool) -> f32 {
-    let window_opacity = appearance.focused_opacity;
-    let _ = focused;
+    let window_opacity = if focused { appearance.focused_opacity } else { appearance.unfocused_opacity };
     (f32::from(appearance.background_image_opacity) / 100.0)
         * (f32::from(window_opacity) / 100.0)
 }
@@ -1334,7 +1333,7 @@ impl TerminalModel {
     }
 
     fn current_background_opacity(&self) -> u8 {
-        self.appearance.focused_opacity
+        if self.focused { self.appearance.focused_opacity } else { self.appearance.unfocused_opacity }
     }
 
     fn tick(&mut self) {
@@ -2397,6 +2396,7 @@ struct WindowCompositionAttributeData {
 
 const WCA_ACCENT_POLICY: i32 = 19;
 const ACCENT_DISABLED: i32 = 0;
+const ACCENT_ENABLE_TRANSPARENTGRADIENT: i32 = 2;
 const ACCENT_ENABLE_BLUR_BEHIND: i32 = 3;
 const ACCENT_ENABLE_ACRYLIC_BLUR_BEHIND: i32 = 4;
 
@@ -2430,7 +2430,7 @@ unsafe fn apply_window_effects(hwnd: HWND, appearance: &TerminalAppearance) {
             size_of::<i32>() as u32,
         );
 
-        apply_configured_backdrop(hwnd, appearance, true);
+        apply_configured_backdrop(hwnd, appearance, GetForegroundWindow() == hwnd);
         apply_native_corner_preference(hwnd, appearance);
 
         if appearance.backdrop != "solid" {
@@ -2474,10 +2474,13 @@ unsafe fn apply_configured_backdrop(
         };
 
         let state = if opacity == 0 {
-            ACCENT_DISABLED
+            // Disabling composition can leave a black client area instead of
+            // revealing the desktop. Keep a zero-alpha composition surface.
+            ACCENT_ENABLE_TRANSPARENTGRADIENT
         } else {
             match appearance.backdrop.as_str() {
-                "acrylic" => ACCENT_ENABLE_ACRYLIC_BLUR_BEHIND,
+                "acrylic" if focused => ACCENT_ENABLE_ACRYLIC_BLUR_BEHIND,
+                "acrylic" => ACCENT_ENABLE_BLUR_BEHIND,
                 "blur" | "glass" => ACCENT_ENABLE_BLUR_BEHIND,
                 _ => ACCENT_DISABLED,
             }
@@ -2927,7 +2930,7 @@ pub fn run() -> Result<()> {
                     model.borrow_mut().set_focused(focused);
                     ui.set_background_image_opacity(background_image_opacity(&appearance, focused));
                     unsafe {
-                        apply_configured_backdrop(hwnd, &appearance, true);
+                        apply_configured_backdrop(hwnd, &appearance, focused);
                         apply_native_corner_preference(hwnd, &appearance);
                     }
                 }
