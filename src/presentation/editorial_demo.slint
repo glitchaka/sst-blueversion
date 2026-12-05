@@ -208,7 +208,7 @@ VerticalLayout {
                 background: transparent; clip: true;
                 Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "13 / Espera radial / 20"; color: root.selected == 0 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
-ModuleLoadingIndicator { width: parent.width; height: parent.height; phase: root.phase; cream: root.cream; muted: root.muted; line: root.line; rail: root.rail; acid: root.acid; caption-1: "…"; caption-2: "Espera de módulo"; typeface: "Cascadia Mono"; }
+ModuleLoadingIndicator { running: true; width: parent.width; height: parent.height; phase: root.phase; cream: root.cream; muted: root.muted; line: root.line; rail: root.rail; acid: root.acid; caption-1: "…"; caption-2: "Espera de módulo"; typeface: "Cascadia Mono"; }
                 }
             }
             // specimen 14 — Anillo segmentado / 8
@@ -220,7 +220,7 @@ ModuleLoadingIndicator { width: parent.width; height: parent.height; phase: root
                 background: transparent; clip: true;
                 Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "14 / Espera segmentada / 8"; color: root.selected == 1 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
-SegmentedRingIndicator { width: parent.width; height: parent.height; phase: root.phase; cream: root.cream; muted: root.muted; line: root.line; rail: root.rail; acid: root.acid; caption-1: "…"; caption-2: "Procesamiento sin porcentaje"; typeface: "Cascadia Mono"; }
+SegmentedRingIndicator { running: true; width: parent.width; height: parent.height; phase: root.phase; cream: root.cream; muted: root.muted; line: root.line; rail: root.rail; acid: root.acid; caption-1: "…"; caption-2: "Procesamiento sin porcentaje"; typeface: "Cascadia Mono"; }
                 }
             }
             // specimen 15 — Escala lineal
@@ -307,7 +307,7 @@ SegmentedTransferReadout { width: parent.width; height: parent.height; value: ro
                 background: transparent; clip: true;
                 Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "21 / Espera indeterminada"; color: root.selected == 2 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
-WaitingIndicator { width: parent.width; height: parent.height; engaged: root.selected == 2 && root.action; phase: root.phase; line: root.line; rail: root.rail; acid: root.acid; moss: root.moss; }
+WaitingIndicator { width: parent.width; height: parent.height; engaged: true; phase: root.phase; line: root.line; rail: root.rail; acid: root.acid; moss: root.moss; }
                 }
             }
             // specimen 22 — Continuidad y pérdidas
