@@ -339,13 +339,19 @@ macro_rules! service_builtin {
     };
 }
 
-service_builtin!(
-    DeviceBuiltin,
-    "device",
-    DeviceService,
-    service,
-    "device — inventario local de equipos por MAC"
-);
+pub struct DeviceBuiltin { service: Arc<DeviceService> }
+impl DeviceBuiltin {
+    pub fn new(service: Arc<DeviceService>) -> Self { Self { service } }
+}
+impl BuiltinCommand for DeviceBuiltin {
+    fn name(&self) -> &'static str { "device" }
+    fn help(&self) -> &'static str { "device — inventario de equipos, importación CSV y registro de red" }
+    fn execute(&self, _invoked_name: &str, args: &[String], context: CommandContext<'_>) -> Result<CommandOutput> {
+        if args.first().is_some_and(|a| a=="import") {
+            self.service.import_from(&args[1..],context.cwd)
+        } else { self.service.execute(args) }
+    }
+}
 service_builtin!(
     DomainBuiltin,
     "domain",
