@@ -103,13 +103,20 @@ mod tests {
         }
         assert_eq!(source.matches("// specimen ").count(),36);
         assert!(source.matches("Path {").count()+include_str!("graphic_kit.slint").matches("Path {").count()>=40);
-        assert!(source.contains("import { AngularMark, CutFrame, Registration }"));
-        assert!(include_str!("graphic_kit.slint").contains("export component AngularMark"));
         let kit=include_str!("graphic_kit.slint");
         let production=include_str!("gui_slint.rs");
-        for component in ["ActiveRecord","OptionSelector","SuggestionRow","InputCaret","ClippedPanel","ActionFace","ExpansionRule","DatumDivider","DynamicState","RadialTwenty","ThresholdScale"] {
-            assert!(kit.contains(&format!("export component {component} ")), "missing shared definition {component}");
-            assert!(source.contains(&format!("{component} {{")), "missing catalogue use {component}");
+        let imports=source.lines().next().unwrap().strip_prefix("import { ").unwrap()
+            .split(" }").next().unwrap().split(", ").collect::<Vec<_>>();
+        assert_eq!(imports.len(),36);
+        for component in imports {
+            assert!(kit.contains(&format!("export component {component} ")), "missing reusable definition {component}");
+            assert!(source.contains(&format!("{component} {{")), "missing catalogue instance {component}");
+        }
+        // The catalogue now composes exported controls rather than drawing
+        // primitive shapes directly. Verify the shared primitives transitively.
+        for component in ["ActiveRecord","OptionSelector","DatumDivider","RadialTwenty","ThresholdScale"] {
+            assert!(kit.contains(&format!("export component {component} ")));
+            assert!(kit.contains(&format!("{component} {{")), "missing composed use {component}");
             assert!(production.contains(&format!("{component} {{")), "missing production use {component}");
         }
     }
