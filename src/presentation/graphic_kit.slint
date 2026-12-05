@@ -124,7 +124,7 @@ export component SegmentedProgress inherits Rectangle {
     background: transparent;
     // Preserve the original document-like cut corner on every segment.
     // The foreground is clipped horizontally to represent fractional progress.
-    for i in 12 : segment := Rectangle {
+    for i in 12 : Rectangle {
         x: i * parent.width / 12; y: 0px;
         width: max(1px,parent.width / 12 - min(2px,parent.width / 24));
         height: parent.height; background: transparent;
@@ -139,7 +139,7 @@ export component SegmentedProgress inherits Rectangle {
             width: parent.width * min(1.0,max(0.0,root.ratio * 12 - i));
             height: parent.height; background: transparent; clip: true;
             Path {
-                width: segment.width; height: parent.height;
+                width: max(1px,root.width / 12 - min(2px,root.width / 24)); height: parent.height;
                 viewbox-width: 100; viewbox-height: 100; fit: fill;
                 commands: "M 0 0 L 100 0 L 100 70 L 80 100 L 0 100 Z";
                 fill: root.ink; stroke: transparent;
