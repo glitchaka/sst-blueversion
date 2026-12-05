@@ -27,8 +27,8 @@ export component EditorialDemo inherits Rectangle {
     in property <color> on-failure;
     in property <color> on-success;
     in property <color> accent-detail;
-    property <length> gap: 18px;
-    property <length> pad: 16px;
+    property <length> gap: 24px;
+    property <length> pad: 24px;
     property <bool> wide: self.width >= 1000px;
     background: root.graphite; clip: true;
     Text { x: root.pad; y: 0px; width: parent.width * 0.62 - root.pad; height: 30px; text:  "ELEMENTOS GRÁFICOS / " + root.title; color: root.cream; font-family: "Cascadia Mono"; font-size: 15px; font-weight: 700; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
@@ -45,7 +45,7 @@ export component EditorialDemo inherits Rectangle {
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "01 / Cabecera asimétrica"; color: root.selected == 0 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "01 / Cabecera asimétrica"; color: root.selected == 0 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, parent.height - 29px); background: transparent; clip: true;
 SectionHeading { width: parent.width; height: parent.height; ink: root.ink; cream: root.cream; accent-detail: root.accent-detail; caption-1: "SECCIÓN / 01"; typeface: "Cascadia Mono"; }
                 }
@@ -57,7 +57,7 @@ SectionHeading { width: parent.width; height: parent.height; ink: root.ink; crea
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "02 / Divisor escalonado"; color: root.selected == 1 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "02 / Divisor escalonado"; color: root.selected == 1 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 SectionDivider { width: parent.width; height: parent.height; cream: root.cream; line: root.line; accent-detail: root.accent-detail; }
                 }
@@ -69,7 +69,7 @@ SectionDivider { width: parent.width; height: parent.height; cream: root.cream; 
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "03 / Marco recortado"; color: root.selected == 2 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "03 / Marco recortado"; color: root.selected == 2 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 PanelOutline { width: parent.width; height: parent.height; cream: root.cream; oxide: root.oxide; }
                 }
@@ -81,7 +81,7 @@ PanelOutline { width: parent.width; height: parent.height; cream: root.cream; ox
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "04 / Agrupador de campos"; color: root.selected == 3 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "04 / Agrupador de campos"; color: root.selected == 3 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 FieldGroup { width: parent.width; height: parent.height; cream: root.cream; muted: root.muted; acid: root.acid; caption-1: "PID    4321"; caption-2: "ESTADO Activo"; typeface: "Cascadia Mono"; }
                 }
@@ -93,7 +93,7 @@ FieldGroup { width: parent.width; height: parent.height; cream: root.cream; mute
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "05 / Pestaña de metadatos"; color: root.selected == 4 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "05 / Pestaña de metadatos"; color: root.selected == 4 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 MetadataLabel { width: parent.width; height: parent.height; cream: root.cream; line: root.line; rail: root.rail; acid: root.acid; accent-detail: root.accent-detail; caption-1: "INFO / LOCAL"; typeface: "Cascadia Mono"; }
                 }
@@ -105,7 +105,7 @@ MetadataLabel { width: parent.width; height: parent.height; cream: root.cream; l
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "06 / Riel y folio"; color: root.selected == 5 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "06 / Riel y folio"; color: root.selected == 5 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 SectionFolio { width: parent.width; height: parent.height; ink: root.ink; cream: root.cream; caption-1: "01 / SYS"; typeface: "Cascadia Mono"; }
                 }
@@ -120,7 +120,7 @@ SectionFolio { width: parent.width; height: parent.height; ink: root.ink; cream:
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "07 / Marcas de registro"; color: root.selected == 0 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "07 / Marcas de registro"; color: root.selected == 0 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 RegistrationMark { width: parent.width; height: parent.height; cream: root.cream; muted: root.muted; caption-1: "Contorno de registro"; typeface: "Cascadia Mono"; }
                 }
@@ -132,7 +132,7 @@ RegistrationMark { width: parent.width; height: parent.height; cream: root.cream
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "08 / Foco de teclado"; color: root.selected == 1 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "08 / Foco de teclado"; color: root.selected == 1 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 FocusOutline { width: parent.width; height: parent.height; focused: root.selected == 1; cream: root.cream; line: root.line; acid: root.acid; caption-1: "Tab → foco"; typeface: "Cascadia Mono"; }
                 }
@@ -144,7 +144,7 @@ FocusOutline { width: parent.width; height: parent.height; focused: root.selecte
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "09 / Fila activa"; color: root.selected == 2 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "09 / Fila activa"; color: root.selected == 2 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 SelectedRecord { width: parent.width; height: parent.height; focused: root.selected == 2; ink: root.ink; cream: root.cream; acid: root.acid; caption-1: "›  ELEMENTO ACTIVO"; typeface: "Cascadia Mono"; }
                 }
@@ -156,9 +156,9 @@ SelectedRecord { width: parent.width; height: parent.height; focused: root.selec
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "10 / Selector angular"; color: root.selected == 3 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "10 / Selector angular"; color: root.selected == 3 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
-ChoiceControl { width: parent.width; height: parent.height; engaged: root.selected == 3 && root.action; ink: root.ink; cream: root.cream; line: root.line; rail: root.rail; acid: root.acid; caption-1: (root.selected == 3 && root.action) ? "✓ ACTIVADO" : "› OPCIÓN"; typeface: "Cascadia Mono"; }
+ChoiceControl { width: parent.width; height: parent.height; engaged: root.selected == 3 && root.action; ink: root.ink; cream: root.cream; line: root.line; rail: root.rail; acid: root.acid; caption-1: "Opción"; typeface: "Cascadia Mono"; }
                 }
             }
             // specimen 11 — Acciones
@@ -168,9 +168,9 @@ ChoiceControl { width: parent.width; height: parent.height; engaged: root.select
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "11 / Acciones"; color: root.selected == 4 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "11 / Acciones"; color: root.selected == 4 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
-ActionPair { width: parent.width; height: parent.height; engaged: root.selected == 4 && root.action; ink: root.ink; cream: root.cream; line: root.line; acid: root.acid; moss: root.moss; on-success: root.on-success; caption-1: (root.selected == 4 && root.action) ? "✓ HECHO" : "CONFIRMAR"; caption-2: "CANCELAR"; }
+ActionPair { width: parent.width; height: parent.height; engaged: root.selected == 4 && root.action; ink: root.ink; cream: root.cream; line: root.line; acid: root.acid; moss: root.moss; on-success: root.on-success; caption-1: "Confirmar"; caption-2: "CANCELAR"; }
                 }
             }
             // specimen 12 — Expansión
@@ -180,7 +180,7 @@ ActionPair { width: parent.width; height: parent.height; engaged: root.selected 
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "12 / Expansión"; color: root.selected == 5 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "12 / Expansión"; color: root.selected == 5 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 VerticalLayout {
     width: parent.width; height: self.preferred-height; spacing: 3px;
@@ -206,7 +206,7 @@ VerticalLayout {
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "13 / Espera radial / 20"; color: root.selected == 0 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "13 / Espera radial / 20"; color: root.selected == 0 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 ModuleLoadingIndicator { width: parent.width; height: parent.height; phase: root.phase; cream: root.cream; muted: root.muted; line: root.line; rail: root.rail; acid: root.acid; caption-1: "…"; caption-2: "Espera de módulo"; typeface: "Cascadia Mono"; }
                 }
@@ -218,7 +218,7 @@ ModuleLoadingIndicator { width: parent.width; height: parent.height; phase: root
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "14 / Espera segmentada / 8"; color: root.selected == 1 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "14 / Espera segmentada / 8"; color: root.selected == 1 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 SegmentedRingIndicator { width: parent.width; height: parent.height; phase: root.phase; cream: root.cream; muted: root.muted; line: root.line; rail: root.rail; acid: root.acid; caption-1: "…"; caption-2: "Procesamiento sin porcentaje"; typeface: "Cascadia Mono"; }
                 }
@@ -230,7 +230,7 @@ SegmentedRingIndicator { width: parent.width; height: parent.height; phase: root
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "15 / Escala lineal"; color: root.selected == 2 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "15 / Escala lineal"; color: root.selected == 2 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 LinearReadout { width: parent.width; height: parent.height; value: root.cpu; cream: root.cream; muted: root.muted; rail: root.rail; acid: root.acid; caption-1: root.cpu + "%"; typeface: "Cascadia Mono"; }
                 }
@@ -242,7 +242,7 @@ LinearReadout { width: parent.width; height: parent.height; value: root.cpu; cre
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "16 / Umbral y desviación"; color: root.selected == 3 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "16 / Umbral y desviación"; color: root.selected == 3 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 ThresholdReadout { width: parent.width; height: parent.height; value: root.cpu; rail: root.rail; oxide: root.oxide; amber: root.amber; mint: root.mint; caption-1: "85%"; typeface: "Cascadia Mono"; limit-ratio: 0.85; }
                 }
@@ -254,7 +254,7 @@ ThresholdReadout { width: parent.width; height: parent.height; value: root.cpu; 
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "17 / Lectura proporcional"; color: root.selected == 4 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "17 / Lectura proporcional"; color: root.selected == 4 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 ProportionReadout { width: parent.width; height: parent.height; value: root.cpu; ink: root.ink; cream: root.cream; rail: root.rail; acid: root.acid; caption-1: root.cpu + "%"; typeface: "Cascadia Mono"; }
                 }
@@ -266,7 +266,7 @@ ProportionReadout { width: parent.width; height: parent.height; value: root.cpu;
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "18 / Escala de actividad"; color: root.selected == 5 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "18 / Escala de actividad"; color: root.selected == 5 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 ActivityReadout { width: parent.width; height: parent.height; value: root.cpu; rail: root.rail; mint: root.mint; }
                 }
@@ -281,7 +281,7 @@ ActivityReadout { width: parent.width; height: parent.height; value: root.cpu; r
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "19 / Transferencia angular"; color: root.selected == 0 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "19 / Transferencia angular"; color: root.selected == 0 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 TransferReadout { width: parent.width; height: parent.height; value: root.progress; cream: root.cream; line: root.line; rail: root.rail; acid: root.acid; caption-1: root.progress + "%"; typeface: "Cascadia Mono"; }
                 }
@@ -293,7 +293,7 @@ TransferReadout { width: parent.width; height: parent.height; value: root.progre
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "20 / Progreso segmentado · upgrade"; color: root.selected == 1 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "20 / Progreso segmentado · upgrade"; color: root.selected == 1 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 SegmentedTransferReadout { width: parent.width; height: parent.height; value: root.progress; cream: root.cream; rail: root.rail; mint: root.mint; caption-1: root.progress + "%"; typeface: "Cascadia Mono"; }
                 }
@@ -305,7 +305,7 @@ SegmentedTransferReadout { width: parent.width; height: parent.height; value: ro
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "21 / Espera indeterminada"; color: root.selected == 2 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "21 / Espera indeterminada"; color: root.selected == 2 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 WaitingIndicator { width: parent.width; height: parent.height; engaged: root.selected == 2 && root.action; phase: root.phase; line: root.line; rail: root.rail; acid: root.acid; moss: root.moss; }
                 }
@@ -317,7 +317,7 @@ WaitingIndicator { width: parent.width; height: parent.height; engaged: root.sel
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "22 / Continuidad y pérdidas"; color: root.selected == 3 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "22 / Continuidad y pérdidas"; color: root.selected == 3 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 ContinuityStrip { width: parent.width; height: parent.height; phase: root.phase; oxide: root.oxide; acid: root.acid; mint: root.mint; losses: [false,false,false,false,false,false,true,false,false,false,false,false,false,false,false,false,false,false,true,false,false,false,false,false]; }
                 }
@@ -329,7 +329,7 @@ ContinuityStrip { width: parent.width; height: parent.height; phase: root.phase;
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "23 / Ruta / bifurcación"; color: root.selected == 4 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "23 / Ruta / bifurcación"; color: root.selected == 4 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 RouteDiagram { width: parent.width; height: parent.height; graphite: root.graphite; acid: root.acid; mint: root.mint; branches: 4; }
                 }
@@ -341,7 +341,7 @@ RouteDiagram { width: parent.width; height: parent.height; graphite: root.graphi
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "24 / Trama / transferencia"; color: root.selected == 5 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "24 / Trama / transferencia"; color: root.selected == 5 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 HatchedTransferReadout { width: parent.width; height: parent.height; value: root.progress; line: root.line; rail: root.rail; acid: root.acid; }
                 }
@@ -356,7 +356,7 @@ HatchedTransferReadout { width: parent.width; height: parent.height; value: root
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "25 / Correcto"; color: root.selected == 0 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "25 / Correcto"; color: root.selected == 0 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 SuccessLabel { width: parent.width; height: parent.height; moss: root.moss; on-success: root.on-success; caption-1: "✓  CORRECTO"; typeface: "Cascadia Mono"; }
                 }
@@ -368,7 +368,7 @@ SuccessLabel { width: parent.width; height: parent.height; moss: root.moss; on-s
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "26 / Advertencia"; color: root.selected == 1 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "26 / Advertencia"; color: root.selected == 1 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 WarningLabel { width: parent.width; height: parent.height; amber: root.amber; caption-1: "!"; caption-2: "ATENCIÓN"; typeface: "Cascadia Mono"; }
                 }
@@ -380,7 +380,7 @@ WarningLabel { width: parent.width; height: parent.height; amber: root.amber; ca
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "27 / Fallo"; color: root.selected == 2 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "27 / Fallo"; color: root.selected == 2 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 FailureLabel { width: parent.width; height: parent.height; oxide: root.oxide; on-failure: root.on-failure; caption-1: "×  FALLO"; typeface: "Cascadia Mono"; }
                 }
@@ -392,7 +392,7 @@ FailureLabel { width: parent.width; height: parent.height; oxide: root.oxide; on
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "28 / Sin datos"; color: root.selected == 3 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "28 / Sin datos"; color: root.selected == 3 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 EmptyLabel { width: parent.width; height: parent.height; muted: root.muted; line: root.line; caption-1: "∅  SIN DATOS"; typeface: "Cascadia Mono"; }
                 }
@@ -404,7 +404,7 @@ EmptyLabel { width: parent.width; height: parent.height; muted: root.muted; line
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "29 / Evidencia"; color: root.selected == 4 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "29 / Evidencia"; color: root.selected == 4 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 EvidenceLabel { width: parent.width; height: parent.height; cream: root.cream; mint: root.mint; caption-1: "REGISTRO DISPONIBLE"; typeface: "Cascadia Mono"; }
                 }
@@ -416,7 +416,7 @@ EvidenceLabel { width: parent.width; height: parent.height; cream: root.cream; m
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "30 / Estado dinámico"; color: root.selected == 5 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "30 / Estado dinámico"; color: root.selected == 5 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 DynamicStatusLabel { width: parent.width; height: parent.height; value: root.cpu; oxide: root.oxide; moss: root.moss; on-failure: root.on-failure; on-success: root.on-success; caption-1: root.cpu >= 85 ? "ALERTA / " + root.cpu + "%" : "NORMAL / " + root.cpu + "%"; typeface: "Cascadia Mono"; }
                 }
@@ -431,7 +431,7 @@ DynamicStatusLabel { width: parent.width; height: parent.height; value: root.cpu
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "31 / Título compacto"; color: root.selected == 0 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "31 / Título compacto"; color: root.selected == 0 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 CompactHeading { width: parent.width; height: parent.height; cream: root.cream; oxide: root.oxide; caption-1: "DIAGNÓSTICO"; typeface: "Cascadia Mono"; }
                 }
@@ -443,7 +443,7 @@ CompactHeading { width: parent.width; height: parent.height; cream: root.cream; 
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "32 / Folio numérico"; color: root.selected == 1 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "32 / Folio numérico"; color: root.selected == 1 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 NumericFolio { width: parent.width; height: parent.height; muted: root.muted; line: root.line; acid: root.acid; caption-1: "04"; caption-2: "SST / ÍNDICE"; typeface: "Cascadia Mono"; }
                 }
@@ -455,7 +455,7 @@ NumericFolio { width: parent.width; height: parent.height; muted: root.muted; li
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "33 / Microtipografía"; color: root.selected == 2 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "33 / Microtipografía"; color: root.selected == 2 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 MetadataCaption { width: parent.width; height: parent.height; cream: root.cream; muted: root.muted; line: root.line; caption-1: "SST / MÓDULO 01"; caption-2: "REV. A   /   LOCAL"; typeface: "Cascadia Mono"; }
                 }
@@ -467,7 +467,7 @@ MetadataCaption { width: parent.width; height: parent.height; cream: root.cream;
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "34 / Entrada y cursor"; color: root.selected == 3 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "34 / Entrada y cursor"; color: root.selected == 3 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 PromptField { width: parent.width; height: parent.height; blink: root.blink; cream: root.cream; line: root.line; rail: root.rail; acid: root.acid; caption-1: "> sys services"; typeface: "Cascadia Mono"; caret-offset: 128px; }
                 }
@@ -479,7 +479,7 @@ PromptField { width: parent.width; height: parent.height; blink: root.blink; cre
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "35 / Sugerencias"; color: root.selected == 4 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "35 / Sugerencias"; color: root.selected == 4 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 SuggestionList { width: parent.width; height: parent.height; engaged: root.selected == 4 && root.action; ink: root.ink; cream: root.cream; rail: root.rail; caption-1: "› interfaces"; caption-2: "  profiles"; caption-3: "  networks"; typeface: "Cascadia Mono"; }
                 }
@@ -491,7 +491,7 @@ SuggestionList { width: parent.width; height: parent.height; engaged: root.selec
                 width: root.wide ? (parent.width - 2 * root.gap) / 3 : (parent.width - root.gap) / 2;
                 height: root.wide ? (parent.height - root.gap) / 2 : (parent.height - 2 * root.gap) / 3;
                 background: transparent; clip: true;
-                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "36 / Jerarquía de dato"; color: root.selected == 5 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 12px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+                Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: "36 / Jerarquía de dato"; color: root.selected == 5 ? root.acid : root.muted; font-family: "Cascadia Mono"; font-size: 11px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 2px; y: 27px; width: parent.width - 4px; height: max(1px, min(82px, parent.height - 29px)); background: transparent; clip: true;
 PairedReadout { width: parent.width; height: parent.height; cream: root.cream; muted: root.muted; line: root.line; mint: root.mint; caption-1: "PID"; caption-2: "4321"; caption-3: "ESTADO"; caption-4: "ACTIVO"; typeface: "Cascadia Mono"; }
                 }
