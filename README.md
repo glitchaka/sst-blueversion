@@ -90,7 +90,7 @@ Entre las capacidades de SST se encuentran:
 |---|---|---|
 | `sys` | Sistema, procesos, servicios, usuarios, impresoras, drivers, eventos, registro, tareas y triage | `sys info` |
 | `net` | Interfaces, conexiones, DNS, descubrimiento, identificación, presencia, tráfico y proveedores | `net identify 10.11.24.20` |
-| `device` | Inventario local por MAC o IP | `device add 10.11.24.20 MI-CELULAR` |
+| `device` | Inventario de equipos desde CSV y registro de red | `device import inventario.csv` |
 | `wol` | Wake-on-LAN | `wol NOTEBOOK-01` |
 | `domain` | Estado de dominio | `domain status PC-01 --verify` |
 | `switch` | MAC → switch → puerto por SNMP | `switch locate NOTEBOOK-01` |
@@ -1086,6 +1086,8 @@ También acepta `{"clients":[...]}`, `hostname` como alias de `device`, `rx_bps`
 
 ## `device` — inventario local de equipos
 
+Importación masiva: `device import inventario.csv` o `device import *.csv`. Conserva los 31 campos del inventario Windows y permite consultar por EquipoId, nombre, serie, UUID o MAC. `device inventory --csv` exporta todos los campos; `device network` conserva el listado de MAC. `device inventory-path` muestra la ruta de persistencia.
+
 ```bash
 device list
 device list --json
@@ -1102,7 +1104,7 @@ device unknown --csv
 device path
 ```
 
-El inventario guarda MAC, nombre y notas. `device add` acepta una MAC directa o una IPv4 del mismo segmento; al recibir una IP, SST resuelve activamente la MAC mediante ARP antes de guardar el equipo.
+El registro de red guarda MAC, nombre y notas; el inventario de equipos importado conserva los campos originales. `device add` acepta una MAC directa o una IPv4 del mismo segmento; al recibir una IP, SST resuelve activamente la MAC mediante ARP antes de guardar el equipo.
 
 `device list` y `device show` enriquecen el inventario con tipo de MAC, fabricante IEEE y registro MA-L/MA-M/MA-S cuando corresponde. `device show` añade además último IP, hostname y avistamiento disponibles en el historial de presencia.
 
