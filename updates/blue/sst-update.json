@@ -1,27 +1,28 @@
 {
   "schema": 1,
-  "version": "0.1.15-blue.6",
+  "version": "0.1.15-blue.7",
   "channel": "blue",
-  "published_at": "2026-12-03T19:03:37.4437000+00:00",
-  "asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.6/sst.exe",
-  "sha256": "b2b7997beab536f95fb66a2624bbcdf3a2a70d27fd2e161ef6adced541317d54",
-  "size": 64326656,
-  "updater_asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.6/sst-updater.exe",
-  "updater_sha256": "f2f5a6f250b094622de4adc618f5140bd6bf3cb064b9cd67a6f3b05a97ab38e6",
+  "published_at": "2026-12-05T16:13:54.3655562+00:00",
+  "asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.7/sst.exe",
+  "sha256": "1c98c22b7f8f142050f2ad1d47c2c55e4bcf963f7d33bf1bc594959a7eba89be",
+  "size": 64462848,
+  "updater_asset_url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.7/sst-updater.exe",
+  "updater_sha256": "fb610d04a77e0caff8a8d562e56f2c92088fd522ef565b586113c2b7612eb218",
   "updater_size": 433664,
   "changes": [
-    "Componentes compartidos entre catálogo y consola: fila activa, selector de opciones, sugerencias y cursor.",
-    "Radial de carga real de módulo Guide; anillo de procesamiento independiente.",
-    "Umbral visible de pérdida de paquetes, folio numérico, título compacto y evidencia en el renderer de informes.",
-    "Corrección de colisión entre marcadores de inspección y proporción; selección de registros sin geometrías fragmentadas.",
-    "Sin cambios de isla, fondo o logotipo. Progreso segmentado exclusivamente upgrade."
+    "Retira las bandas innecesarias de los monitores y divisores de cabeceras de tablas.",
+    "Diferencia los manuales de Guide de la navegación.",
+    "Simplifica el autocompletado, conservando acciones y muestras de paleta.",
+    "Conserva la composición de fondo al perder foco; aplica opacidad enfocada.",
+    "Limita el aro de espera a cargas reales de módulos, fuera de pantallas alternativas.",
+    "Solicita Unicode a wevtutil y decodifica UTF-16LE sin BOM."
   ],
   "setup": {
-    "name": "SST-Setup-0.1.15-blue.6.exe",
-    "url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.6/SST-Setup-0.1.15-blue.6.exe",
-    "sha256": "10411a7a1ae39171f54bbbd3fc07202c17d38a469fed990ef925189eb034933a",
-    "size": 73516175,
+    "name": "SST-Setup-0.1.15-blue.7.exe",
+    "url": "https://github.com/glitchaka/sst-blueversion/releases/download/v0.1.15-blue.7/SST-Setup-0.1.15-blue.7.exe",
+    "sha256": "eec8283550934077362b375bab55496a4e1b0d818887f6bf13b3fbc493ae21f3",
+    "size": 73652367,
     "single_use": true,
-    "package_id": "2663d6c7334a18a069cf0ba051d3ef24"
+    "package_id": "6f14cd203a1cb947aaa9389857848a9f"
   }
 }
