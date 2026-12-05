@@ -205,9 +205,7 @@ slint::slint! {
         if root.signals : Rectangle {
             x: 0px; y: 0px; width: 2px; height: parent.height; background: OutputTheme.accent;
         }
-        if !root.signals : CompactRule {
-            x: 0px; y: parent.height - 2px; width: min(parent.width, 36px); height: 2px; ink: OutputTheme.rule;
-        }
+
     }
 
     // The download panel is independent of the VT100 pixel surface.
@@ -698,10 +696,8 @@ slint::slint! {
             x: root.wait-x * 1px; y: root.wait-y * 1px;
             height: root.wait-size * 1px; width: min(parent.width - self.x, 160px);
             background: transparent; clip: true;
-            if !root.wait-module : RingEight { width: parent.height; height: parent.height; value: 0; phase: mod(root.wait-phase,8);
-                ink: OutputTheme.accent; track: OutputTheme.track; line: OutputTheme.rule; }
             if root.wait-module : RadialTwenty { width: parent.height; height: parent.height; value: 0; phase: root.wait-phase; ink: OutputTheme.accent; track: OutputTheme.track; line: OutputTheme.rule; }
-            Text { x: parent.height + 5px; width: max(0px,parent.width - self.x); height: parent.height;
+            Text { x: root.wait-module ? parent.height + 5px : 0px; width: max(0px,parent.width - self.x); height: parent.height;
                 text: root.wait-module ? "Cargando módulo…" : "Procesando…"; font-family: "Cascadia Mono"; font-size: min(12px,parent.height * 0.75);
                 color: OutputTheme.muted; vertical-alignment: center; overflow: elide; }
         }
