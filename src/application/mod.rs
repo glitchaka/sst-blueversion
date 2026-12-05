@@ -1,4 +1,5 @@
 pub mod device;
+mod device_inventory;
 pub mod keygen_audio;
 pub mod domain;
 pub mod network;
