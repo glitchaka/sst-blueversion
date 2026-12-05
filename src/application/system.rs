@@ -2780,7 +2780,7 @@ pub(crate) fn processes(args: &[String]) -> anyhow::Result<CommandOutput> {
     let mut out = if csv {
         String::from("PID,PPID,CPU_pct,RAM_MiB,Nombre\n")
     } else {
-        format!("PROCESOS ACTUALES: {}{}\nPID      PPID     CPU%     RAM MiB   PROCESO\n",
+        format!("PROCESOS ACTUALES: {}{}\nPID       PPID      CPU%       RAM MiB    PROCESO\n",
             total, filter.map(|q| format!(" · filtro: {q}")).unwrap_or_default())
     };
     if total == 0 && !csv {
@@ -2795,7 +2795,7 @@ pub(crate) fn processes(args: &[String]) -> anyhow::Result<CommandOutput> {
                 process.memory() as f64 / 1024.0 / 1024.0,
                 crate::support::csv::escape(&process.name().to_string_lossy()))?;
         } else {
-            writeln!(out, "{:<8} {:<8} {:>6.1} {:>10.1}   {}{}",
+            writeln!(out, "{:<8}  {:<8}  {:>6.1}  {:>10.1}  {}{}",
                 pid, ppid, process.cpu_usage(),
                 process.memory() as f64 / 1024.0 / 1024.0,
                 prefix, process.name().to_string_lossy())?;
