@@ -164,7 +164,7 @@
       "name": "device",
       "aliases": [],
       "area": "network",
-      "summary": "Inventario de equipos por MAC/IP.",
+      "summary": "Inventario de equipos por CSV, ID, serie, UUID y MAC/IP.",
       "manual": {
         "file": "device",
         "extension": "txt",
