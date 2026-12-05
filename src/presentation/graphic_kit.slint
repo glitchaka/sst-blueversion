@@ -365,7 +365,8 @@ export component SectionHeading inherits Rectangle {
     in property <string> typeface: "monospace";
     background: transparent;
     clip: true;
-Text { x: 0px; y: 8px; width: max(0px,parent.width - 16px); height: 32px; text: root.caption-1; color: root.cream; font-family: root.typeface; font-size: 15px; font-weight: 800; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+AsymmetricHeader { x: 0px; y: 8px; width: parent.width; height: 32px; ink: root.cream; }
+Text { x: 12px; y: 8px; width: max(0px,parent.width - 16px); height: 32px; text: root.caption-1; color: root.ink; font-family: root.typeface; font-size: 15px; font-weight: 800; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
 }
 
 export component SectionDivider inherits Rectangle {
@@ -516,7 +517,7 @@ export component DisclosureControl inherits Rectangle {
 
 export component ModuleLoadingIndicator inherits Rectangle {
     in property <int> phase: -1;
-    in property <bool> running: true;
+    in property <bool> running: false;
     property <int> local-phase: 0;
     Timer { interval: 90ms; running: root.running && root.phase < 0; triggered => { root.local-phase = mod(root.local-phase + 1, 20); } }
     in property <color> cream;
@@ -529,6 +530,7 @@ export component ModuleLoadingIndicator inherits Rectangle {
     in property <string> typeface: "monospace";
     background: transparent;
     clip: true;
+    visible: root.running;
 Rectangle { x: 0px; y: 0px; width: min(40px, parent.height); height: self.width; background: transparent;
 RadialTwenty { width: parent.width; height: parent.height; value: 0; phase: root.phase < 0 ? root.local-phase : root.phase; ink: root.acid; track: root.rail; line: root.line; }
 Text { x: 8px; y: 8px; width: parent.width - 16px; height: parent.height - 16px; text: root.caption-1; color: root.cream; font-family: root.typeface; font-size: 14px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
@@ -538,7 +540,7 @@ Text { x: 52px; y: 0px; width: max(0px,parent.width - 52px); height: 25px; text:
 
 export component SegmentedRingIndicator inherits Rectangle {
     in property <int> phase: -1;
-    in property <bool> running: true;
+    in property <bool> running: false;
     property <int> local-phase: 0;
     Timer { interval: 90ms; running: root.running && root.phase < 0; triggered => { root.local-phase = mod(root.local-phase + 1, 20); } }
     in property <color> cream;
@@ -551,6 +553,7 @@ export component SegmentedRingIndicator inherits Rectangle {
     in property <string> typeface: "monospace";
     background: transparent;
     clip: true;
+    visible: root.running;
 Rectangle { x: 0px; y: 0px; width: min(40px, parent.height); height: self.width; background: transparent;
 RingEight { width: parent.width; height: parent.height; value: 0; phase: mod(root.phase < 0 ? root.local-phase : root.phase, 8); ink: root.acid; track: root.rail; line: root.line; }
 Text { x: 8px; y: 8px; width: parent.width - 16px; height: parent.height - 16px; text: root.caption-1; color: root.cream; font-family: root.typeface; font-size: 14px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
@@ -642,7 +645,8 @@ export component WaitingIndicator inherits Rectangle {
     in property <color> moss;
     background: transparent;
     clip: true;
-Rectangle { x: 0px; y: 10px; width: parent.width; height: 24px; background: root.rail; }IndeterminateWait { x: 0px; y: 10px; width: parent.width; height: 24px; phase: root.phase; ink: root.engaged ? root.moss : root.acid; track: root.rail; line: root.line; }
+    visible: root.engaged;
+Rectangle { x: 0px; y: 10px; width: parent.width; height: 24px; background: root.rail; }IndeterminateWait { x: 0px; y: 10px; width: parent.width; height: 24px; phase: root.phase; ink: root.acid; track: root.rail; line: root.line; }
 }
 
 export component ContinuityStrip inherits Rectangle {
@@ -683,7 +687,8 @@ export component SuccessLabel inherits Rectangle {
     in property <string> typeface: "monospace";
     background: transparent;
     clip: true;
-Text { x: 0px; y: 5px; width: parent.width - 18px; height: 32px; text: root.caption-1; color: root.moss; font-family: root.typeface; font-size: 13px; font-weight: 700; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+StateBadge { x: 0px; y: 5px; width: min(parent.width, label.preferred-width + 24px); height: 32px; ink: root.moss; }
+label := Text { x: 12px; y: 5px; width: min(max(0px,parent.width - 24px), self.preferred-width); height: 32px; text: root.caption-1; color: root.on-success; font-family: root.typeface; font-size: 13px; font-weight: 700; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
 }
 
 export component WarningLabel inherits Rectangle {
@@ -703,7 +708,8 @@ export component FailureLabel inherits Rectangle {
     in property <string> typeface: "monospace";
     background: transparent;
     clip: true;
-Text { x: 0px; y: 5px; width: parent.width - 18px; height: 32px; text: root.caption-1; color: root.oxide; font-family: root.typeface; font-size: 14px; font-weight: 800; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
+StateBadge { x: 0px; y: 5px; width: min(parent.width, label.preferred-width + 24px); height: 32px; ink: root.oxide; }
+label := Text { x: 12px; y: 5px; width: min(max(0px,parent.width - 24px), self.preferred-width); height: 32px; text: root.caption-1; color: root.on-failure; font-family: root.typeface; font-size: 14px; font-weight: 800; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
 }
 
 export component EmptyLabel inherits Rectangle {
