@@ -84,14 +84,14 @@ impl Metric {
     pub(super) fn named(label:&str)->Option<Self>{
         match label.trim().to_lowercase().as_str(){
             "cpu"|"cpu%"|"cpu %"|"cpu global"|"uso de cpu"|"cpu uso"|"cpu_usage" => Some(Self::Cpu),
-            "ram"|"ram %"|"memory"|"memory %"|"memoria"|"memoria usada"|"uso de memoria"|"disk usage"|"uso de disco"|"memory_usage" => Some(Self::Utilization),
+            "ram"|"ram %"|"memory"|"memory %"|"memoria"|"memoria usada"|"uso de memoria"|"disk usage"|"uso de disco"|"memory_usage"|"use%"|"use %"|"uso%"|"uso %" => Some(Self::Utilization),
             "pérdida"|"perdida"|"packet loss"|"pérdida de paquetes" => Some(Self::Loss),
             _ => None,
         }
     }
 
     pub fn role(self, value:f32, previous:Option<f32>)->Role{
-        if !value.is_finite() || value < 0.0 { return Role::Value; }
+        if !value.is_finite() || value < 0.0 || (self != Self::Cpu && value > 100.0) { return Role::Value; }
         let (warning, critical) = match self {
             Self::Cpu => (25.0,50.0),
             Self::Utilization => (75.0,90.0),
@@ -336,6 +336,7 @@ fn table_columns(line: &str) -> Vec<(usize, usize)> {
 
 #[derive(Default)]
 struct TableStyle {
+    column_count: usize,
     status: Option<usize>,
     flags: Vec<usize>,
     metrics: Vec<(usize, Metric, bool)>,
@@ -343,7 +344,9 @@ struct TableStyle {
 impl TableStyle {
     fn from_header(line: &str) -> Self {
         let mut style = Self::default();
-        for (i,(a,b)) in table_columns(line).into_iter().enumerate() {
+        let columns=table_columns(line);
+        style.column_count=columns.len();
+        for (i,(a,b)) in columns.into_iter().enumerate() {
             let label = line[a..b].trim();
             if status_label(label) {
                 style.status = Some(i);
@@ -371,7 +374,9 @@ impl TableStyle {
         if self.status.is_none() && self.flags.is_empty() && self.metrics.is_empty() { return style_line(line); }
         let mut out = String::new();
         let mut last = 0;
-        for (i,(a,b)) in table_columns(line).into_iter().enumerate() {
+        let columns=table_columns(line);
+        if columns.len()!=self.column_count { return line.to_owned(); }
+        for (i,(a,b)) in columns.into_iter().enumerate() {
             let value = &line[a..b];
             let tone = self.tone(i,value);
             if let Some(color) = tone {
