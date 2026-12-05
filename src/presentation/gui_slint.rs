@@ -171,7 +171,7 @@ slint::slint! {
     import { ConfigForm, ConfigField } from "config_form.slint";
     import { EditorialDemo } from "editorial_demo.slint";
     import { AngularMark, CutFrame, Registration, FieldBracket, SteppedDivider, AsymmetricHeader, ActiveRecord, OptionSelector, SuggestionRow, InputCaret, ClippedPanel, ActionFace, ExpansionRule, DatumDivider, DynamicState } from "graphic_kit.slint";
-    import { RingEight, RadialTwenty, SegmentedProgress, IndeterminateWait, ActivityScale, HatchedTransfer, AngularTransfer } from "graphic_kit.slint";
+    import { RadialTwenty, SegmentedProgress, IndeterminateWait, ActivityScale, HatchedTransfer, AngularTransfer } from "graphic_kit.slint";
     import { WarningTriangle, StateBadge } from "graphic_kit.slint";
     import { LinearScale, ThresholdScale, ProportionalReadout, ContinuityCell, RouteBranch, RailFolio, CompactRule, MetadataTab } from "graphic_kit.slint";
     export struct CompletionItem { label: string, swatches: [color] }
