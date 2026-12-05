@@ -2332,7 +2332,7 @@ mod semantic_roles_blue5 {
         let page=navigation_page("GUIDE",&["› Sistema    Información del equipo".into()],Some(0),Some((1,2)),"Enter abrir · Q salir",100,25);
         assert!(page.contains(&background(NAV_SELECTED_RGB)));
         assert!(page.contains(&background(NAV_ACTION_RGB)));
-        assert!(!page.contains(&selected_surface()));
+        assert!(!page.contains(&background(SELECTED_RGB)));
     }
 }
 
