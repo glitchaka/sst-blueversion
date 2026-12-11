@@ -1337,6 +1337,17 @@ mod tests {
         assert!(table_snapshot(&(raw+"Una nota fuera de la tabla\n"),12).is_none());
     }
     #[test]
+    fn repeated_field_records_use_shared_inspector_without_losing_fields(){
+        let raw="INTERFACES — 3 adaptadores\n\n[1] Filtro WFP\n  Estado: NO OPERATIVA\n  Tipo: Ethernet\n  IP: -\n  Diagnóstico: detalle completo\n\n[2] Wi-Fi\n  Estado: OPERATIVA\n  Tipo: Wi-Fi\n  IP: 192.168.1.87/24\n  IP: fe80::1\n\n[3] Ethernet\n  Estado: SIN ENLACE\n  Tipo: Ethernet\n  IP: -\n";
+        let snapshot=field_record_snapshot(raw,12).unwrap();
+        assert_eq!(snapshot.headers,["REGISTRO","ESTADO","TIPO","IP"]);
+        assert_eq!(snapshot.values.len(),3);
+        assert_eq!(snapshot.values[1][3],"192.168.1.87/24; fe80::1");
+        assert!(snapshot.details[0].contains("Diagnóstico: detalle completo"));
+        assert!(field_record_snapshot(raw,80).is_none());
+        assert!(field_record_snapshot(&(raw.to_owned()+"nota sin esquema\n"),12).is_none());
+    }
+    #[test]
     fn header_first_tables_and_rate_units_are_recognized(){
         let mut raw=String::from("PID  DISCO B/s  RED B/s  PROCESO\n");
         for i in 0..20{raw.push_str(&format!("{i}  100  200  SYSTEM\n"));}
@@ -1634,12 +1645,84 @@ fn table_snapshot(stdout:&str,height:usize)->Option<RecordSnapshot>{
     Some(RecordSnapshot{title:title.to_owned(),headers,values,details})
 }
 
+/// Recognize repeated, numbered field records independently of the command.
+/// Every record must have the same core schema; all source fields, including
+/// repeated and optional fields, remain available in the shared inspector.
+fn field_record_snapshot(stdout:&str,height:usize)->Option<RecordSnapshot>{
+    if height<8 || stdout.contains(['\x1b','\0','\u{8}']){return None;}
+    let clean=normalize_report_newlines(std::borrow::Cow::Borrowed(stdout));
+    if clean.contains('\r'){return None;}
+    let lines=clean.lines().filter(|line|!line.trim().is_empty()).collect::<Vec<_>>();
+    fn record_heading(line:&str)->Option<(usize,&str)>{
+        if line.starts_with(char::is_whitespace){return None;}
+        let (index,name)=line.strip_prefix('[')?.split_once("] ")?;
+        let index=index.parse::<usize>().ok()?;
+        let name=name.trim();
+        (!name.is_empty()&&index>0).then_some((index,name))
+    }
+    let title=lines.first()?.trim();
+    if title.is_empty()||field_parts(title).is_some()||record_heading(title).is_some(){return None;}
+    let mut records:Vec<(&str,Vec<(&str,&str)>,Vec<&str>)>=Vec::new();
+    for &line in &lines[1..]{
+        if let Some((index,name))=record_heading(line){
+            if index!=records.len()+1{return None;}
+            records.push((name,Vec::new(),vec![line]));
+        }else{
+            if !line.starts_with(char::is_whitespace){return None;}
+            let (key,value)=field_parts(line)?;
+            let record=records.last_mut()?;
+            record.1.push((key.trim(),value.trim()));
+            record.2.push(line);
+        }
+    }
+    if records.len()<2||records.iter().any(|r|r.1.len()<2){return None;}
+    let expanded=1+records.iter().map(|r|r.2.len()+1).sum::<usize>();
+    if expanded<=height.saturating_sub(4){return None;}
+    let mut common:Vec<&str>=Vec::new();
+    for &(key,_) in &records[0].1{
+        if !common.contains(&key)&&records.iter().all(|r|r.1.iter().any(|(k,_)|*k==key)){
+            common.push(key);
+        }
+    }
+    if common.len()<2{return None;}
+    // Prefer explicit state, then identity/classification and short scalar fields.
+    // Do not invent a status, group, or importance from the producer name.
+    let rank=|key:&str|->u8{
+        let lower=key.to_lowercase();
+        if matches!(lower.as_str(),"estado"|"status"|"state"){0}
+        else if matches!(lower.as_str(),"tipo"|"type"|"clase"|"class"){1}
+        else if matches!(lower.as_str(),"ip"|"ipv4"|"dirección ip"|"address"){2}
+        else if status_label(key){4}
+        else{3}
+    };
+    common.retain(|key|records.iter().all(|r|{
+        r.1.iter().filter(|(k,_)|k==key).all(|(_,v)|display_width(v)<=48)
+    }));
+    common.sort_by_key(|key|rank(key));
+    common.truncate(3);
+    let mut headers=vec!["REGISTRO".to_owned()];
+    headers.extend(common.iter().map(|key|key.to_uppercase()));
+    let mut values=Vec::new();
+    let mut details=Vec::new();
+    for (name,fields,raw) in records{
+        let mut row=vec![name.to_owned()];
+        for key in &common{
+            row.push(fields.iter().filter(|(k,_)|k==key)
+                .map(|(_,v)|*v).collect::<Vec<_>>().join("; "));
+        }
+        values.push(row);
+        details.push(raw.join("\n"));
+    }
+    Some(RecordSnapshot{title:title.to_owned(),headers,values,details})
+}
+
 /// Select a viewport-based list only for a verified, oversized snapshot.
 /// Raw data, short reports and multi-section reports retain normal rendering.
 pub fn browse_large_report(stdout:&str,stderr:&str,mode:OutputMode,height:u16,
     factory:&dyn crate::core::ports::TerminalFactory,cancelled:&dyn Fn()->bool)->anyhow::Result<bool>{
     if mode!=OutputMode::Interactive||!stderr.trim().is_empty(){return Ok(false);}
-    let Some(snapshot)=table_snapshot(stdout,usize::from(height))else{return Ok(false);};
+    let Some(snapshot)=table_snapshot(stdout,usize::from(height))
+        .or_else(||field_record_snapshot(stdout,usize::from(height)))else{return Ok(false);};
     let headers=snapshot.headers.iter().map(String::as_str).collect::<Vec<_>>();
     let mut terminal=factory.alternate_screen()?;
     browse_records_with_details(terminal.as_mut(),&snapshot.title,&headers,&snapshot.values,Some(&snapshot.details),cancelled)?;
